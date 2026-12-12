@@ -2,30 +2,10 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import { CATEGORY_LABELS } from '@/lib/labels'
 import type { AreaGuide, Media } from '@/payload-types'
 
 // ── Category config ───────────────────────────────────────────────────────────
-
-const FILTERS = [
-  { value: 'all',        label: 'All' },
-  { value: 'dining',     label: 'Where to Eat' },
-  { value: 'activities', label: 'Things to Do' },
-  { value: 'nature',     label: 'Nature & Wildlife' },
-  { value: 'beaches',    label: 'Beaches' },
-  { value: 'history',    label: 'History & Culture' },
-  { value: 'daytrips',   label: 'Day Trips' },
-] as const
-
-const CATEGORY_LABELS: Record<AreaGuide['category'], string> = {
-  dining:     'Where to Eat',
-  activities: 'Things to Do',
-  nature:     'Nature & Wildlife',
-  beaches:    'Beaches',
-  history:    'History & Culture',
-  shopping:   'Shopping & Markets',
-  daytrips:   'Day Trips',
-  practical:  'Practical Info',
-}
 
 const CATEGORY_PILL: Record<AreaGuide['category'], string> = {
   dining:     'bg-fynbos-100 text-fynbos-700',
@@ -49,6 +29,15 @@ function isMedia(v: (string | null) | Media | undefined): v is Media {
 export function AreaGuideFilter({ entries }: { entries: AreaGuide[] }) {
   const [active, setActive] = useState<string>('all')
 
+  // One filter per category that actually has entries, in the labels' order —
+  // so every published entry is reachable and no filter leads to an empty grid.
+  const filters = [
+    { value: 'all', label: 'All' },
+    ...(Object.keys(CATEGORY_LABELS) as AreaGuide['category'][])
+      .filter((category) => entries.some((e) => e.category === category))
+      .map((category) => ({ value: category, label: CATEGORY_LABELS[category] })),
+  ]
+
   const filtered = active === 'all'
     ? entries
     : entries.filter((e) => e.category === active)
@@ -57,7 +46,7 @@ export function AreaGuideFilter({ entries }: { entries: AreaGuide[] }) {
     <>
       {/* Filter bar */}
       <div className="flex flex-wrap gap-2 mb-10">
-        {FILTERS.map((f) => (
+        {filters.map((f) => (
           <button
             key={f.value}
             onClick={() => setActive(f.value)}

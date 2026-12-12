@@ -1,11 +1,17 @@
 import Link from 'next/link'
-import { getSiteSettings } from '@/lib/payload'
+import { getNavigation } from '@/lib/navigation'
 import { WhatsAppButton } from '@/components/ui/WhatsAppButton'
 
 export async function Footer() {
   const currentYear = new Date().getFullYear()
-  const siteSettings = await getSiteSettings()
-  const whatsapp = siteSettings?.contact?.whatsapp ?? null
+  const { settings, footerLinks } = await getNavigation()
+  const { header, footer, contact, social } = settings
+  const whatsapp = contact?.whatsapp ?? null
+
+  const socialLinks = [
+    { label: 'Instagram', href: social?.instagram },
+    { label: 'Facebook', href: social?.facebook },
+  ].filter((s): s is { label: string; href: string } => Boolean(s.href))
 
   return (
     <footer className="bg-navy-950 text-white/80 mt-auto">
@@ -15,62 +21,81 @@ export async function Footer() {
           <div>
             <Link href="/" className="inline-block">
               <span className="font-display text-fluid-xl text-white tracking-display">
-                Simon&rsquo;s Town
+                {header?.logoLine1}
               </span>
               <span className="block text-sm font-body font-light tracking-wide-caps uppercase text-sea-400">
-                Rental
+                {header?.logoLine2}
               </span>
             </Link>
-            <p className="mt-4 text-sm leading-relaxed max-w-xs text-white/60">
-              Boutique self-catering holiday accommodation in historic
-              Simon&rsquo;s Town, on South Africa&rsquo;s Cape Peninsula.
-            </p>
+            {footer?.blurb && (
+              <p className="mt-4 text-sm leading-relaxed max-w-xs text-white/60">{footer.blurb}</p>
+            )}
           </div>
 
           {/* Navigation */}
           <div>
-            <h3 className="font-body text-sm font-semibold tracking-wide-caps uppercase text-white/40 mb-4">
-              Explore
-            </h3>
+            {footer?.exploreHeading && (
+              <h3 className="font-body text-sm font-semibold tracking-wide-caps uppercase text-white/40 mb-4">
+                {footer.exploreHeading}
+              </h3>
+            )}
             <nav className="flex flex-col gap-3" aria-label="Footer navigation">
-              <Link href="/property/thomas-street-house" className="text-sm hover:text-sea-300 transition-colors">
-                The House
-              </Link>
-              <Link href="/area-guide" className="text-sm hover:text-sea-300 transition-colors">
-                Area Guide
-              </Link>
-              <Link href="/history" className="text-sm hover:text-sea-300 transition-colors">
-                Simon&rsquo;s Town History
-              </Link>
-              <Link href="/family" className="text-sm hover:text-sea-300 transition-colors">
-                The Hardiman Family
-              </Link>
-              <Link href="/contact" className="text-sm hover:text-sea-300 transition-colors">
-                Contact &amp; Booking
-              </Link>
+              {footerLinks.map((link) => (
+                <Link
+                  key={`${link.label}-${link.href}`}
+                  href={link.href}
+                  className="text-sm hover:text-sea-300 transition-colors"
+                >
+                  {link.label}
+                </Link>
+              ))}
             </nav>
           </div>
 
           {/* Contact */}
           <div>
-            <h3 className="font-body text-sm font-semibold tracking-wide-caps uppercase text-white/40 mb-4">
-              Get in Touch
-            </h3>
+            {footer?.contactHeading && (
+              <h3 className="font-body text-sm font-semibold tracking-wide-caps uppercase text-white/40 mb-4">
+                {footer.contactHeading}
+              </h3>
+            )}
             <div className="flex flex-col gap-3 text-sm">
-              <a
-                href="mailto:info@simonstownrental.com"
-                className="hover:text-sea-300 transition-colors"
-              >
-                info@simonstownrental.com
-              </a>
+              {contact?.email && (
+                <a
+                  href={`mailto:${contact.email}`}
+                  className="hover:text-sea-300 transition-colors"
+                >
+                  {contact.email}
+                </a>
+              )}
+              {contact?.phone && (
+                <a
+                  href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
+                  className="hover:text-sea-300 transition-colors"
+                >
+                  {contact.phone}
+                </a>
+              )}
               {whatsapp && (
                 <WhatsAppButton
                   number={whatsapp}
+                  message={contact?.whatsappMessage}
                   className="text-left hover:text-sea-300 transition-colors cursor-pointer bg-transparent border-0 p-0 text-sm text-white/80"
                 >
                   WhatsApp
                 </WhatsAppButton>
               )}
+              {socialLinks.map((s) => (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-sea-300 transition-colors"
+                >
+                  {s.label}
+                </a>
+              ))}
             </div>
           </div>
         </div>
@@ -78,11 +103,9 @@ export async function Footer() {
         {/* Bottom bar */}
         <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-4">
           <p className="text-xs text-white/40">
-            &copy; {currentYear} Simon&rsquo;s Town Rental. All rights reserved.
+            &copy; {currentYear} {settings.siteName}. All rights reserved.
           </p>
-          <p className="text-xs text-white/30">
-            Simon&rsquo;s Town, Western Cape, South Africa
-          </p>
+          {footer?.locationLine && <p className="text-xs text-white/30">{footer.locationLine}</p>}
         </div>
       </div>
     </footer>

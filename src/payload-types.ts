@@ -98,9 +98,11 @@ export interface Config {
   };
   fallbackLocale: null;
   globals: {
+    homepage: Homepage;
     'site-settings': SiteSetting;
   };
   globalsSelect: {
+    homepage: HomepageSelect<false> | HomepageSelect<true>;
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
   };
   locale: null;
@@ -132,23 +134,61 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * One entry per house. A property appears on the website once its status is Published.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "properties".
  */
 export interface Property {
   id: string;
   title: string;
+  /**
+   * The web address: /property/your-slug. Lower-case words joined by hyphens. Changing it later breaks existing links.
+   */
   slug: string;
+  /**
+   * Draft = hidden from the public website. Published = live.
+   */
   status?: ('draft' | 'published') | null;
   /**
-   * Used in cards, search results, and meta descriptions
+   * Lower numbers appear first in menus, on the home page and in the property list.
+   */
+  sortOrder?: number | null;
+  /**
+   * Shown under the property name at the top of its page, on cards, and in Google results.
    */
   excerpt?: string | null;
-  heroImage: string | Media;
+  /**
+   * The large photo at the top of the property page. Required before publishing.
+   */
+  heroImage?: (string | null) | Media;
+  /**
+   * How this property is introduced on the home page, beside its first three gallery photos.
+   */
+  highlight?: {
+    /**
+     * Leave blank to use “The House” (one property) or the property name (several).
+     */
+    eyebrow?: string | null;
+    /**
+     * Press Enter for a line break. Leave blank to use the property name.
+     */
+    heading?: string | null;
+    /**
+     * Leave a blank line between paragraphs. Leave empty to use the short description.
+     */
+    body?: string | null;
+  };
+  /**
+   * Drag to reorder. The first three photos are also used on the home page.
+   */
   gallery?:
     | {
         image: string | PropertyImage;
         caption?: string | null;
+        /**
+         * For your own organisation — not shown on the website yet.
+         */
         room?: ('exterior' | 'living' | 'kitchen' | 'bedroom' | 'bathroom' | 'outdoor' | 'view') | null;
         id?: string | null;
       }[]
@@ -181,6 +221,9 @@ export interface Property {
         | 'loadshedding'
       )[]
     | null;
+  /**
+   * Appears as “About this property” on the property page.
+   */
   description?: {
     root: {
       type: string;
@@ -197,22 +240,37 @@ export interface Property {
     [k: string]: unknown;
   } | null;
   location?: {
+    /**
+     * Shown at the bottom of the Location section.
+     */
     address?: string | null;
+    /**
+     * Optional. Helps Google place the property on the map.
+     */
     latitude?: number | null;
     longitude?: number | null;
     /**
-     * e.g. "3-minute walk"
+     * Used in the information Google reads about the property.
+     */
+    postalCode?: string | null;
+    /**
+     * e.g. "15-minute walk"
      */
     distanceToBeach?: string | null;
     distanceToTown?: string | null;
+    area?: string | null;
+    nearestAirport?: string | null;
   };
   pricing?: {
+    /**
+     * The Rates section appears on the property page once at least one rate is filled in.
+     */
     nightlyRate?: number | null;
     weeklyRate?: number | null;
     monthlyRate?: number | null;
     minimumStay?: number | null;
     /**
-     * Seasonal variations, long-stay discounts, etc.
+     * Seasonal variations, long-stay discounts, etc. Shown under the rates table.
      */
     pricingNote?: string | null;
   };
@@ -343,6 +401,8 @@ export interface PropertyImage {
   };
 }
 /**
+ * Cards on the Area Guide page. Each card shows the photo, category, title, short description and insider tip.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "area-guide".
  */
@@ -352,6 +412,9 @@ export interface AreaGuide {
   slug: string;
   status?: ('draft' | 'published') | null;
   category: 'dining' | 'activities' | 'nature' | 'beaches' | 'history' | 'shopping' | 'daytrips' | 'practical';
+  /**
+   * For your own organisation — not shown on the website yet.
+   */
   area?:
     | (
         | 'simons-town'
@@ -365,8 +428,17 @@ export interface AreaGuide {
         | 'cape-town'
       )
     | null;
+  /**
+   * The text shown on the card.
+   */
   excerpt?: string | null;
+  /**
+   * The photo shown on the card.
+   */
   featuredImage?: (string | null) | Media;
+  /**
+   * Not shown on the website yet — area guide entries don’t have their own pages. Anything written here is kept for when they do.
+   */
   content?: {
     root: {
       type: string;
@@ -386,6 +458,9 @@ export interface AreaGuide {
    * A personal recommendation from the Hardiman family — what locals know
    */
   insiderTip?: string | null;
+  /**
+   * Not shown on the website yet — kept for future detail pages.
+   */
   location?: {
     latitude?: number | null;
     longitude?: number | null;
@@ -404,16 +479,34 @@ export interface AreaGuide {
   createdAt: string;
 }
 /**
+ * The History, Family, Area Guide and Contact pages. Each page’s top banner, main text and Google listing are edited here.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
 export interface Page {
   id: string;
+  /**
+   * For your own reference in this list — not shown on the website.
+   */
   title: string;
+  /**
+   * Connects this entry to a page on the website (history, family, area-guide, contact). Please don’t change it.
+   */
   slug: string;
   status?: ('draft' | 'published') | null;
-  heroImage?: (string | null) | Media;
-  excerpt?: string | null;
+  hero?: {
+    eyebrow?: string | null;
+    heading?: string | null;
+    /**
+     * Optional.
+     */
+    headingAccent?: string | null;
+    intro?: string | null;
+  };
+  /**
+   * The main text of the page. Not used on the Area Guide or Contact pages.
+   */
   content?: {
     root: {
       type: string;
@@ -429,6 +522,23 @@ export interface Page {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * The strip at the bottom of the History and Family pages. Leave the text empty to hide it.
+   */
+  callout?: {
+    eyebrow?: string | null;
+    text?: string | null;
+    buttonLabel?: string | null;
+    /**
+     * e.g. /family
+     */
+    buttonUrl?: string | null;
+  };
+  /**
+   * Short summary. Used as the Google description if the SEO description below is empty.
+   */
+  excerpt?: string | null;
+  heroImage?: (string | null) | Media;
   template?: ('default' | 'story' | 'contact' | 'landing') | null;
   meta?: {
     title?: string | null;
@@ -587,8 +697,16 @@ export interface PropertiesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   status?: T;
+  sortOrder?: T;
   excerpt?: T;
   heroImage?: T;
+  highlight?:
+    | T
+    | {
+        eyebrow?: T;
+        heading?: T;
+        body?: T;
+      };
   gallery?:
     | T
     | {
@@ -613,8 +731,11 @@ export interface PropertiesSelect<T extends boolean = true> {
         address?: T;
         latitude?: T;
         longitude?: T;
+        postalCode?: T;
         distanceToBeach?: T;
         distanceToTown?: T;
+        area?: T;
+        nearestAirport?: T;
       };
   pricing?:
     | T
@@ -742,9 +863,25 @@ export interface PagesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   status?: T;
-  heroImage?: T;
-  excerpt?: T;
+  hero?:
+    | T
+    | {
+        eyebrow?: T;
+        heading?: T;
+        headingAccent?: T;
+        intro?: T;
+      };
   content?: T;
+  callout?:
+    | T
+    | {
+        eyebrow?: T;
+        text?: T;
+        buttonLabel?: T;
+        buttonUrl?: T;
+      };
+  excerpt?: T;
+  heroImage?: T;
   template?: T;
   meta?:
     | T
@@ -889,31 +1026,211 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * Every section of the home page, top to bottom.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homepage".
+ */
+export interface Homepage {
+  id: string;
+  /**
+   * The photo itself is set under Site Settings → General → Homepage Hero Image.
+   */
+  hero?: {
+    eyebrow?: string | null;
+    heading?: string | null;
+    headingAccent?: string | null;
+    intro?: string | null;
+    /**
+     * Leave blank for “View the House” (changes to “View the Houses” automatically when a second property is published).
+     */
+    primaryCtaLabel?: string | null;
+    secondaryCtaLabel?: string | null;
+  };
+  welcome?: {
+    eyebrow?: string | null;
+    heading?: string | null;
+    body?: string | null;
+  };
+  /**
+   * Photos, heading and text for each house come from the property itself (Content → Properties → Home page highlight). Every published property is shown here.
+   */
+  properties?: {
+    eyebrow?: string | null;
+    heading?: string | null;
+    buttonLabel?: string | null;
+  };
+  area?: {
+    eyebrow?: string | null;
+    heading?: string | null;
+    body?: string | null;
+    /**
+     * Choose up to three, in the order to show them. Leave empty to show the first three alphabetically.
+     */
+    featured?: (string | AreaGuide)[] | null;
+    buttonLabel?: string | null;
+  };
+  story?: {
+    eyebrow?: string | null;
+    heading?: string | null;
+    body?: string | null;
+    buttonLabel?: string | null;
+    buttonUrl?: string | null;
+  };
+  cta?: {
+    heading?: string | null;
+    body?: string | null;
+    primaryLabel?: string | null;
+    /**
+     * Leave blank for “View the House” / “View the Houses”.
+     */
+    secondaryLabel?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Wording and details shared across the whole website.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
  */
 export interface SiteSetting {
   id: string;
+  /**
+   * Used in browser tab titles, the footer copyright line and emails.
+   */
   siteName?: string | null;
-  tagline?: string | null;
+  /**
+   * The large photo at the top of the home page. If empty, the first property’s hero image is used.
+   */
+  homepageHeroImage?: (string | null) | Media;
   contact?: {
+    /**
+     * Shown in the footer, on the Contact page and in emails to guests.
+     */
     email?: string | null;
+    /**
+     * Optional. Shown in the footer and on the Contact page when filled in.
+     */
     phone?: string | null;
+    /**
+     * International format, digits only — e.g. 27821234567. The WhatsApp links only appear when this is filled in.
+     */
     whatsapp?: string | null;
+    /**
+     * Pre-filled in the guest’s WhatsApp when they tap the link.
+     */
+    whatsappMessage?: string | null;
+    /**
+     * One line per row.
+     */
+    locationLines?: string | null;
+    addressNote?: string | null;
+    responseTimeHeading?: string | null;
+    responseTimeText?: string | null;
   };
+  /**
+   * Full web addresses. Links appear in the footer when filled in.
+   */
   social?: {
     instagram?: string | null;
     facebook?: string | null;
   };
-  homepageHeroImage?: (string | null) | Media;
+  header?: {
+    logoLine1?: string | null;
+    logoLine2?: string | null;
+    /**
+     * Used while only one property is published. Links straight to it.
+     */
+    propertiesLabelSingular?: string | null;
+    /**
+     * Used once two or more properties are published. Links to the list.
+     */
+    propertiesLabelPlural?: string | null;
+    /**
+     * Shown after the property link, in this order.
+     */
+    navItems?:
+      | {
+          label: string;
+          /**
+           * e.g. /area-guide
+           */
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+    ctaLabel?: string | null;
+    ctaUrl?: string | null;
+  };
+  footer?: {
+    blurb?: string | null;
+    exploreHeading?: string | null;
+    contactHeading?: string | null;
+    /**
+     * Shown after the property link(s), in this order.
+     */
+    navItems?:
+      | {
+          label: string;
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+    locationLine?: string | null;
+  };
+  propertyPage?: {
+    heroEyebrow?: string | null;
+    ratesNote?: string | null;
+    ratesButtonLabel?: string | null;
+    addressNote?: string | null;
+    enquireButtonLabel?: string | null;
+    ctaEyebrow?: string | null;
+    /**
+     * Write {property} where the property name should appear.
+     */
+    ctaHeading?: string | null;
+    ctaText?: string | null;
+    ctaButtonLabel?: string | null;
+    listEyebrow?: string | null;
+    listHeading?: string | null;
+    listIntro?: string | null;
+    listButtonLabel?: string | null;
+  };
+  enquiries?: {
+    successHeading?: string | null;
+    successText?: string | null;
+    guestEmailSubject?: string | null;
+    /**
+     * Follows “Dear [name], thank you for your enquiry about [property].” Leave a blank line between paragraphs. Write {email} where the contact email should appear.
+     */
+    guestEmailBody?: string | null;
+    guestEmailSignoff?: string | null;
+  };
   seo?: {
+    /**
+     * Aim for 50–60 characters.
+     */
     defaultTitle?: string | null;
+    /**
+     * Aim for 120–155 characters.
+     */
     defaultDescription?: string | null;
+    /**
+     * Shown when a page is shared on WhatsApp, Facebook, etc. Landscape works best.
+     */
     ogImage?: (string | null) | Media;
   };
   announcement?: {
     enabled?: boolean | null;
+    /**
+     * Keep it short — one line.
+     */
     text?: string | null;
+    /**
+     * Optional. Where the banner goes when clicked, e.g. /contact
+     */
     link?: string | null;
   };
   updatedAt?: string | null;
@@ -921,17 +1238,81 @@ export interface SiteSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homepage_select".
+ */
+export interface HomepageSelect<T extends boolean = true> {
+  hero?:
+    | T
+    | {
+        eyebrow?: T;
+        heading?: T;
+        headingAccent?: T;
+        intro?: T;
+        primaryCtaLabel?: T;
+        secondaryCtaLabel?: T;
+      };
+  welcome?:
+    | T
+    | {
+        eyebrow?: T;
+        heading?: T;
+        body?: T;
+      };
+  properties?:
+    | T
+    | {
+        eyebrow?: T;
+        heading?: T;
+        buttonLabel?: T;
+      };
+  area?:
+    | T
+    | {
+        eyebrow?: T;
+        heading?: T;
+        body?: T;
+        featured?: T;
+        buttonLabel?: T;
+      };
+  story?:
+    | T
+    | {
+        eyebrow?: T;
+        heading?: T;
+        body?: T;
+        buttonLabel?: T;
+        buttonUrl?: T;
+      };
+  cta?:
+    | T
+    | {
+        heading?: T;
+        body?: T;
+        primaryLabel?: T;
+        secondaryLabel?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
   siteName?: T;
-  tagline?: T;
+  homepageHeroImage?: T;
   contact?:
     | T
     | {
         email?: T;
         phone?: T;
         whatsapp?: T;
+        whatsappMessage?: T;
+        locationLines?: T;
+        addressNote?: T;
+        responseTimeHeading?: T;
+        responseTimeText?: T;
       };
   social?:
     | T
@@ -939,7 +1320,64 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         instagram?: T;
         facebook?: T;
       };
-  homepageHeroImage?: T;
+  header?:
+    | T
+    | {
+        logoLine1?: T;
+        logoLine2?: T;
+        propertiesLabelSingular?: T;
+        propertiesLabelPlural?: T;
+        navItems?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              id?: T;
+            };
+        ctaLabel?: T;
+        ctaUrl?: T;
+      };
+  footer?:
+    | T
+    | {
+        blurb?: T;
+        exploreHeading?: T;
+        contactHeading?: T;
+        navItems?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              id?: T;
+            };
+        locationLine?: T;
+      };
+  propertyPage?:
+    | T
+    | {
+        heroEyebrow?: T;
+        ratesNote?: T;
+        ratesButtonLabel?: T;
+        addressNote?: T;
+        enquireButtonLabel?: T;
+        ctaEyebrow?: T;
+        ctaHeading?: T;
+        ctaText?: T;
+        ctaButtonLabel?: T;
+        listEyebrow?: T;
+        listHeading?: T;
+        listIntro?: T;
+        listButtonLabel?: T;
+      };
+  enquiries?:
+    | T
+    | {
+        successHeading?: T;
+        successText?: T;
+        guestEmailSubject?: T;
+        guestEmailBody?: T;
+        guestEmailSignoff?: T;
+      };
   seo?:
     | T
     | {

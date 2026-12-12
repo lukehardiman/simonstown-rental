@@ -1,5 +1,10 @@
 import { getProperties } from '@/lib/payload'
 
+// Rendered per request so a newly published (or unpublished) property shows
+// up straight away. As a static route it was frozen at build time, and
+// on-demand revalidation does not reach route handlers.
+export const dynamic = 'force-dynamic'
+
 const BASE_URL = 'https://simonstownrental.com'
 
 interface SitemapEntry {
@@ -32,6 +37,11 @@ export async function GET() {
     { url: `${BASE_URL}/family`,          lastModified: new Date(), changeFrequency: 'yearly',  priority: 0.6 },
     { url: `${BASE_URL}/history`,         lastModified: new Date(), changeFrequency: 'yearly',  priority: 0.6 },
   ]
+
+  // The property list only exists as a page once there are two or more houses
+  if (properties.length > 1) {
+    staticPages.push({ url: `${BASE_URL}/property`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 })
+  }
 
   const propertyPages: SitemapEntry[] = properties.map((property) => ({
     url: `${BASE_URL}/property/${property.slug}`,

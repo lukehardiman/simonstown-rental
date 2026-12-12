@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { revalidatePage } from '@/hooks/revalidate'
+import { revalidatePage, revalidatePageDelete } from '@/hooks/revalidate'
 import { isLoggedIn } from '@/lib/access'
 
 export const Pages: CollectionConfig = {
@@ -12,6 +12,8 @@ export const Pages: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', 'status'],
     group: 'Content',
+    description:
+      'The History, Family, Area Guide and Contact pages. Each page’s top banner, main text and Google listing are edited here.',
   },
   access: {
     read: () => true,
@@ -21,19 +23,25 @@ export const Pages: CollectionConfig = {
   },
   hooks: {
     afterChange: [revalidatePage],
+    afterDelete: [revalidatePageDelete],
   },
   fields: [
     {
       name: 'title',
       type: 'text',
       required: true,
+      admin: { description: 'For your own reference in this list — not shown on the website.' },
     },
     {
       name: 'slug',
       type: 'text',
       required: true,
       unique: true,
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        description:
+          'Connects this entry to a page on the website (history, family, area-guide, contact). Please don’t change it.',
+      },
     },
     {
       name: 'status',
@@ -45,21 +53,71 @@ export const Pages: CollectionConfig = {
       ],
       admin: { position: 'sidebar' },
     },
+    // ── Top banner ──
     {
-      name: 'heroImage',
-      type: 'upload',
-      relationTo: 'media',
-      label: 'Hero Image',
+      name: 'hero',
+      type: 'group',
+      label: 'Top banner',
+      fields: [
+        { name: 'eyebrow', type: 'text', label: 'Small line above the heading' },
+        {
+          type: 'row',
+          fields: [
+            { name: 'heading', type: 'text', label: 'Heading' },
+            {
+              name: 'headingAccent',
+              type: 'text',
+              label: 'Heading — second line (coloured)',
+              admin: { description: 'Optional.' },
+            },
+          ],
+        },
+        { name: 'intro', type: 'textarea', label: 'Introduction' },
+      ],
+    },
+    // ── Main text ──
+    {
+      name: 'content',
+      type: 'richText',
+      label: 'Page Content',
+      admin: {
+        description: 'The main text of the page. Not used on the Area Guide or Contact pages.',
+      },
+    },
+    // ── Closing strip ──
+    {
+      name: 'callout',
+      type: 'group',
+      label: 'Closing strip (link to another page)',
+      admin: { description: 'The strip at the bottom of the History and Family pages. Leave the text empty to hide it.' },
+      fields: [
+        { name: 'eyebrow', type: 'text', label: 'Small line' },
+        { name: 'text', type: 'text' },
+        {
+          type: 'row',
+          fields: [
+            { name: 'buttonLabel', type: 'text' },
+            { name: 'buttonUrl', type: 'text', label: 'Button link', admin: { description: 'e.g. /family' } },
+          ],
+        },
+      ],
     },
     {
       name: 'excerpt',
       type: 'textarea',
       maxLength: 200,
+      admin: {
+        description: 'Short summary. Used as the Google description if the SEO description below is empty.',
+      },
     },
+    // Not rendered by any template yet — hidden so editors aren't offered
+    // fields that do nothing. Data is preserved.
     {
-      name: 'content',
-      type: 'richText',
-      label: 'Page Content',
+      name: 'heroImage',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Hero Image',
+      admin: { hidden: true },
     },
     {
       name: 'template',
@@ -71,7 +129,7 @@ export const Pages: CollectionConfig = {
         { label: 'Contact', value: 'contact' },
         { label: 'Landing', value: 'landing' },
       ],
-      admin: { position: 'sidebar' },
+      admin: { position: 'sidebar', hidden: true },
     },
   ],
 }

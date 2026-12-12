@@ -8,7 +8,8 @@ import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { GalleryWithLightbox } from '@/components/ui/Lightbox'
 import type { LightboxImage } from '@/components/ui/Lightbox'
-import { getPropertyBySlug, getProperties } from '@/lib/payload'
+import { getPropertyBySlug, getProperties, getSiteSettings } from '@/lib/payload'
+import { AMENITY_LABELS } from '@/lib/labels'
 import type { Media, PropertyImage } from '@/payload-types'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -37,29 +38,6 @@ const formatZAR = (amount: number) =>
     currency: 'ZAR',
     maximumFractionDigits: 0,
   }).format(amount)
-
-// ── Amenity labels ────────────────────────────────────────────────────────────
-
-const AMENITY_LABELS: Record<string, string> = {
-  wifi: 'Wi-Fi',
-  aircon: 'Air Conditioning',
-  fireplace: 'Fireplace',
-  braai: 'Braai / BBQ',
-  garden: 'Garden',
-  'mountain-views': 'Mountain Views',
-  'harbour-views': 'Harbour Views',
-  parking: 'Secure Parking',
-  'washing-machine': 'Washing Machine',
-  dishwasher: 'Dishwasher',
-  pool: 'Swimming Pool',
-  'pet-friendly': 'Pet Friendly',
-  'child-friendly': 'Child Friendly',
-  'self-catering': 'Full Kitchen',
-  'beach-towels': 'Beach Towels',
-  tv: 'DStv / Streaming',
-  alarm: 'Alarm System',
-  loadshedding: 'Load-shedding Backup',
-}
 
 // ── Static params ─────────────────────────────────────────────────────────────
 
@@ -101,11 +79,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PropertyPage({ params }: Props) {
   const { slug } = await params
-  const property = await getPropertyBySlug(slug)
+  const [property, settings] = await Promise.all([getPropertyBySlug(slug), getSiteSettings()])
   if (!property) notFound()
 
   const hero = isMedia(property.heroImage) ? property.heroImage : null
   const { details, amenities, pricing, location } = property
+  const copy = settings.propertyPage ?? {}
+  const enquiryHref = `/contact?property=${property.slug}`
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://simonstownrental.com'
 
   // ── JSON-LD ────────────────────────────────────────────────────────────────
@@ -131,7 +111,7 @@ export default async function PropertyPage({ params }: Props) {
       streetAddress: location?.address ?? undefined,
       addressLocality: "Simon's Town",
       addressRegion: 'Western Cape',
-      postalCode: '7995',
+      postalCode: location?.postalCode ?? undefined,
       addressCountry: 'ZA',
     },
     geo: location?.latitude && location?.longitude
@@ -215,9 +195,11 @@ export default async function PropertyPage({ params }: Props) {
           </div>
 
           <div className="container-site relative z-20 pb-12 md:pb-16">
-            <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-300 mb-3">
-              Simon&rsquo;s Town, Cape Peninsula
-            </p>
+            {copy.heroEyebrow && (
+              <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-300 mb-3">
+                {copy.heroEyebrow}
+              </p>
+            )}
             <h1 className="text-white">{property.title}</h1>
             {property.excerpt && (
               <p className="mt-4 text-fluid-lg text-white/75 max-w-xl leading-relaxed">
@@ -243,11 +225,13 @@ export default async function PropertyPage({ params }: Props) {
                   value={`${pricing.minimumStay} night${pricing.minimumStay !== 1 ? 's' : ''}`}
                 />
               )}
-              <div className="ml-auto flex-shrink-0">
-                <Link href={`/contact?property=${property.slug}`} className="btn-primary text-sm whitespace-nowrap">
-                  Make an Enquiry
-                </Link>
-              </div>
+              {copy.enquireButtonLabel && (
+                <div className="ml-auto flex-shrink-0">
+                  <Link href={enquiryHref} className="btn-primary text-sm whitespace-nowrap">
+                    {copy.enquireButtonLabel}
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -357,15 +341,16 @@ export default async function PropertyPage({ params }: Props) {
                 <p className="mt-3 text-sm text-navy-500 italic">{pricing.pricingNote}</p>
               )}
 
-              <div className="mt-8 p-6 bg-sea-50 rounded-xl border border-sea-100">
-                <p className="text-sm text-navy-600 mb-4">
-                  Rates are in South African Rand (ZAR) and may vary by season. Contact us
-                  to confirm availability and pricing for your specific dates.
-                </p>
-                <Link href="/contact" className="btn-primary">
-                  Check Availability
-                </Link>
-              </div>
+              {(copy.ratesNote || copy.ratesButtonLabel) && (
+                <div className="mt-8 p-6 bg-sea-50 rounded-xl border border-sea-100">
+                  {copy.ratesNote && <p className="text-sm text-navy-600 mb-4">{copy.ratesNote}</p>}
+                  {copy.ratesButtonLabel && (
+                    <Link href={enquiryHref} className="btn-primary">
+                      {copy.ratesButtonLabel}
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
           </section>
         )}
@@ -383,18 +368,17 @@ export default async function PropertyPage({ params }: Props) {
                 {location.distanceToTown && (
                   <LocationCard label="To town centre" value={location.distanceToTown} />
                 )}
-                <LocationCard label="Area" value="Simon's Town, Western Cape" />
-                <LocationCard
-                  label="Nearest airport"
-                  value="~50 min from Cape Town International"
-                />
+                {location.area && <LocationCard label="Area" value={location.area} />}
+                {location.nearestAirport && (
+                  <LocationCard label="Nearest airport" value={location.nearestAirport} />
+                )}
               </div>
 
               {location.address && (
                 <p className="text-sm text-navy-500">
                   <span className="font-medium text-navy-700">Address: </span>
                   {location.address}
-                  {' '}— full address shared on booking confirmation.
+                  {copy.addressNote && <> — {copy.addressNote}</>}
                 </p>
               )}
             </div>
@@ -404,17 +388,24 @@ export default async function PropertyPage({ params }: Props) {
         {/* ═══════ CTA ═══════ */}
         <section className="section-padding bg-navy-950 text-white">
           <div className="container-narrow text-center">
-            <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-400 mb-4">
-              Ready to book?
-            </p>
-            <h2 className="text-white mb-6">Enquire about {property.title}</h2>
-            <p className="text-fluid-base text-white/70 max-w-xl mx-auto mb-10">
-              Send us your dates and number of guests and we&rsquo;ll confirm availability,
-              answer any questions, and take it from there.
-            </p>
-            <Link href={`/contact?property=${property.slug}`} className="btn-primary">
-              Send an Enquiry
-            </Link>
+            {copy.ctaEyebrow && (
+              <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-400 mb-4">
+                {copy.ctaEyebrow}
+              </p>
+            )}
+            {copy.ctaHeading && (
+              <h2 className="text-white mb-6">
+                {copy.ctaHeading.replaceAll('{property}', property.title)}
+              </h2>
+            )}
+            {copy.ctaText && (
+              <p className="text-fluid-base text-white/70 max-w-xl mx-auto mb-10">{copy.ctaText}</p>
+            )}
+            {copy.ctaButtonLabel && (
+              <Link href={enquiryHref} className="btn-primary">
+                {copy.ctaButtonLabel}
+              </Link>
+            )}
           </div>
         </section>
 

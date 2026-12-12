@@ -13,7 +13,11 @@
     --color-surface: #ffffff;
     --color-surface-warm: #f2ede6;
 
-    --header-height: 4.5rem;
+    /* Header = optional announcement banner + the logo/menu row.
+       --announcement-height is raised by the header when a banner is shown. */
+    --header-row-height: 4.5rem;
+    --announcement-height: 0rem;
+    --header-height: calc(var(--header-row-height) + var(--announcement-height));
     --content-max: 72rem;
     --content-narrow: 48rem;
     --content-padding: clamp(1.25rem, 1rem + 1.5vw, 3rem);
@@ -166,7 +170,21 @@
     transform: translateY(0);
   }
 
-  /* Stagger children */
+  /* Stagger children.
+     The keyframes are declared here because Tailwind only outputs the ones in
+     tailwind.config.ts when an `animate-*` class uses them. Without this the
+     animation never runs and the children stay at opacity 0 — invisible. */
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   .stagger-children > * {
     opacity: 0;
     transform: translateY(16px);
