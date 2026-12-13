@@ -49,6 +49,7 @@ Rules of the pattern:
 - **Fixed pages fall back to `src/lib/default-pages.ts`** until their Pages entry exists. `pnpm seed:content` creates the entries (idempotent, add-only) — run it once per database.
 - **Plain text helpers**: `<Lines>` (line breaks) and `<Paragraphs>` (blank line = new paragraph) in `src/components/ui/Text.tsx` render textarea fields.
 - **Still in code on purpose**: form field labels and validation messages, spec labels (Bedrooms/Bathrooms/Sleeps), property-page section headings, and the option lists for amenities / area guide categories (`src/lib/labels.ts` + the collection's select options).
+- **Slugs are tidied on save** by `formatSlug` (`src/lib/slug.ts`) on every slug field — lower-case, hyphens only. `hasArticlePage()` in `src/lib/payload.ts` is the one test for "this area guide entry has its own page"; use it for links, the sitemap and the page itself.
 - **Don't use `cn()` to combine a `text-fluid-*` size with a text colour** — tailwind-merge treats the custom size as a colour and drops it. Use a template string.
 
 ## Content for search

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { Lines, Paragraphs } from '@/components/ui/Text'
-import { getAreaGuide, getHomepage, hasRichText } from '@/lib/payload'
+import { getAreaGuide, getHomepage, hasArticlePage } from '@/lib/payload'
 import { getNavigation } from '@/lib/navigation'
 import { CATEGORY_LABELS } from '@/lib/labels'
 import { cn } from '@/lib/utils'
@@ -197,7 +197,7 @@ export default async function HomePage() {
                   const img = isMedia(entry.featuredImage) ? entry.featuredImage : null
                   const imgSrc = img?.url ?? img?.sizes?.medium?.url ?? null
 
-                  const href = hasRichText(entry.content) ? `/area-guide/${entry.slug}` : null
+                  const href = hasArticlePage(entry) ? `/area-guide/${entry.slug}` : null
 
                   return (
                     <div

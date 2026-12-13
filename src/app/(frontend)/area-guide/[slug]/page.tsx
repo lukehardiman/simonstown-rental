@@ -7,7 +7,7 @@ import { RichText } from '@payloadcms/richtext-lexical/react'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { Lines } from '@/components/ui/Text'
-import { getAreaGuide, getAreaGuideBySlug, getSystemPage, hasRichText } from '@/lib/payload'
+import { getAreaGuide, getAreaGuideBySlug, getSystemPage, hasArticlePage } from '@/lib/payload'
 import { getNavigation } from '@/lib/navigation'
 import { CATEGORY_LABELS } from '@/lib/labels'
 import type { Media } from '@/payload-types'
@@ -30,12 +30,12 @@ function isMedia(v: string | Media | null | undefined): v is Media {
 
 async function getEntryWithArticle(slug: string) {
   const entry = await getAreaGuideBySlug(slug)
-  return entry && hasRichText(entry.content) ? entry : null
+  return entry && hasArticlePage(entry) ? entry : null
 }
 
 export async function generateStaticParams() {
   const entries = await getAreaGuide()
-  return entries.filter((e) => hasRichText(e.content)).map((e) => ({ slug: e.slug }))
+  return entries.filter(hasArticlePage).map((e) => ({ slug: e.slug }))
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

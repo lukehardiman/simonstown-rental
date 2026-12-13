@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { formatSlug } from '@/lib/slug'
 import { revalidatePage, revalidatePageDelete } from '@/hooks/revalidate'
 import { isLoggedIn } from '@/lib/access'
 
@@ -37,10 +38,11 @@ export const Pages: CollectionConfig = {
       type: 'text',
       required: true,
       unique: true,
+      hooks: { beforeValidate: [formatSlug] },
       admin: {
         position: 'sidebar',
         description:
-          'The web address: /your-slug. Lower-case words joined by hyphens. Please don’t change history, family, area-guide or contact — the website looks those four up by name.',
+          'The web address: /your-slug. Lower-case words joined by hyphens — tidied automatically when you save. Please don’t change history, family, area-guide or contact — the website looks those four up by name.',
       },
     },
     {

@@ -4,6 +4,7 @@ import type { Where } from 'payload'
 import config from '@payload-config'
 import { DEFAULT_PAGES } from '@/lib/default-pages'
 import type { LexicalContent, SystemPageSlug } from '@/lib/default-pages'
+import { isCleanSlug } from '@/lib/slug'
 
 export async function getPayloadClient() {
   return getPayload({ config })
@@ -102,6 +103,17 @@ export function hasRichText(content: unknown): boolean {
     return Array.isArray(n.children) && n.children.some(walk)
   }
   return walk((content as { root?: unknown } | null | undefined)?.root)
+}
+
+/**
+ * Whether an area guide entry has its own page at /area-guide/<slug>.
+ *
+ * It needs an article, and a slug that works as a web address. Slugs are
+ * tidied on save, but an entry saved before that existed can still hold one
+ * with a space in it — linking to that would be a dead link.
+ */
+export function hasArticlePage(entry: { slug?: string | null; content?: unknown }): boolean {
+  return isCleanSlug(entry.slug) && hasRichText(entry.content)
 }
 
 /**
