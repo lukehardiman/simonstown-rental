@@ -6,15 +6,16 @@ import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { EnquiryForm } from '@/components/forms/EnquiryForm'
 import { WhatsAppButton } from '@/components/ui/WhatsAppButton'
-import { getSiteSettings } from '@/lib/payload'
+import { Lines } from '@/components/ui/Text'
+import { getProperties, getSiteSettings, getSystemPage } from '@/lib/payload'
+import { systemPageMetadata } from '@/lib/metadata'
 
 // ── Metadata ──────────────────────────────────────────────────────────────────
+// Banner wording and Google listing: Content → Pages → "Contact & Booking" (slug: contact)
+// Sidebar details and form messages: Site Settings → Contact / Enquiries
 
-export const metadata: Metadata = {
-  title: 'Contact & Booking',
-  description:
-    "Enquire about availability and rates for our self-catering holiday rental in Simon's Town, Cape Peninsula. We typically respond within 24 hours.",
-  alternates: { canonical: '/contact' },
+export function generateMetadata(): Promise<Metadata> {
+  return systemPageMetadata('contact')
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -24,11 +25,16 @@ type Props = {
 }
 
 export default async function ContactPage({ searchParams }: Props) {
-  const [{ property }, siteSettings] = await Promise.all([
+  const [{ property: propertySlug }, siteSettings, properties, { hero }] = await Promise.all([
     searchParams,
     getSiteSettings(),
+    getProperties(),
+    getSystemPage('contact'),
   ])
-  const whatsapp = siteSettings?.contact?.whatsapp ?? null
+  const contact = siteSettings.contact ?? {}
+  const whatsapp = contact.whatsapp ?? null
+  // Only acknowledge a ?property= value that matches a real, visible property
+  const property = properties.find((p) => p.slug === propertySlug) ?? null
 
   return (
     <>
@@ -39,15 +45,21 @@ export default async function ContactPage({ searchParams }: Props) {
         {/* ═══════ PAGE HEADER ═══════ */}
         <section className="bg-stone-50 border-b border-stone-200 pt-[calc(var(--header-height)+3rem)] pb-12 md:pb-16">
           <div className="container-narrow text-center">
-            <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-600 mb-4">
-              Get in touch
-            </p>
-            <h1 className="mb-6">Contact &amp; Booking</h1>
-            <p className="text-fluid-lg text-navy-600 leading-relaxed max-w-2xl mx-auto">
-              We&rsquo;d love to hear from you. Whether you have questions about the property,
-              want to check availability, or are ready to book — drop us a message and we&rsquo;ll
-              get back to you personally, usually within 24 hours.
-            </p>
+            {hero.eyebrow && (
+              <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-600 mb-4">
+                {hero.eyebrow}
+              </p>
+            )}
+            <h1 className="mb-6">
+              {hero.heading}
+              {hero.heading && hero.headingAccent && <br />}
+              {hero.headingAccent && <span className="text-sea-600">{hero.headingAccent}</span>}
+            </h1>
+            {hero.intro && (
+              <p className="text-fluid-lg text-navy-600 leading-relaxed max-w-2xl mx-auto">
+                <Lines text={hero.intro} />
+              </p>
+            )}
           </div>
         </section>
 
@@ -77,18 +89,22 @@ export default async function ContactPage({ searchParams }: Props) {
                     </svg>
                     <p className="text-sm text-navy-700">
                       Enquiring about{' '}
-                      <span className="font-semibold text-navy-950">
-                        {formatPropertySlug(property)}
-                      </span>
+                      <span className="font-semibold text-navy-950">{property.title}</span>
                       {' '}—{' '}
-                      <Link href={`/property/${property}`} className="text-sea-600 hover:text-sea-700 underline underline-offset-2">
+                      <Link href={`/property/${property.slug}`} className="text-sea-600 hover:text-sea-700 underline underline-offset-2">
                         back to property
                       </Link>
                     </p>
                   </div>
                 )}
 
-                <EnquiryForm />
+                <EnquiryForm
+                  properties={properties.map((p) => ({ slug: p.slug, title: p.title }))}
+                  defaultProperty={property?.slug}
+                  successHeading={siteSettings.enquiries?.successHeading}
+                  successText={siteSettings.enquiries?.successText}
+                  contactEmail={contact.email}
+                />
               </div>
 
               {/* ── Contact details sidebar ── */}
@@ -100,12 +116,23 @@ export default async function ContactPage({ searchParams }: Props) {
                     <h2 className="text-fluid-lg font-display mb-5">Direct contact</h2>
                     <div className="space-y-4">
 
-                      <ContactDetail
-                        label="Email"
-                        href="mailto:info@simonstownrental.com"
-                        display="info@simonstownrental.com"
-                        icon={<EmailIcon />}
-                      />
+                      {contact.email && (
+                        <ContactDetail
+                          label="Email"
+                          href={`mailto:${contact.email}`}
+                          display={contact.email}
+                          icon={<EmailIcon />}
+                        />
+                      )}
+
+                      {contact.phone && (
+                        <ContactDetail
+                          label="Phone"
+                          href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
+                          display={contact.phone}
+                          icon={<PhoneIcon />}
+                        />
+                      )}
 
                       {whatsapp && (
                         <div className="flex items-start gap-3">
@@ -116,6 +143,7 @@ export default async function ContactPage({ searchParams }: Props) {
                             </p>
                             <WhatsAppButton
                               number={whatsapp}
+                              message={contact.whatsappMessage}
                               className="text-sm font-medium text-navy-800 hover:text-sea-600 transition-colors cursor-pointer bg-transparent border-0 p-0"
                             >
                               Message us on WhatsApp
@@ -128,47 +156,50 @@ export default async function ContactPage({ searchParams }: Props) {
                   </div>
 
                   {/* Location */}
-                  <div className="pt-8 border-t border-stone-200">
-                    <h2 className="text-fluid-lg font-display mb-5">Location</h2>
-                    <div className="flex items-start gap-3">
-                      <svg
-                        className="w-4 h-4 text-sea-500 flex-shrink-0 mt-1"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M8 1.5C5.5 1.5 3.5 3.5 3.5 6c0 3.5 4.5 8.5 4.5 8.5S12.5 9.5 12.5 6c0-2.5-2-4.5-4.5-4.5z" />
-                        <circle cx="8" cy="6" r="1.5" />
-                      </svg>
-                      <address className="not-italic text-sm text-navy-600 leading-relaxed">
-                        Simon&rsquo;s Town<br />
-                        Western Cape<br />
-                        South Africa
-                      </address>
+                  {(contact.locationLines || contact.addressNote) && (
+                    <div className="pt-8 border-t border-stone-200">
+                      <h2 className="text-fluid-lg font-display mb-5">Location</h2>
+                      {contact.locationLines && (
+                        <div className="flex items-start gap-3">
+                          <svg
+                            className="w-4 h-4 text-sea-500 flex-shrink-0 mt-1"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M8 1.5C5.5 1.5 3.5 3.5 3.5 6c0 3.5 4.5 8.5 4.5 8.5S12.5 9.5 12.5 6c0-2.5-2-4.5-4.5-4.5z" />
+                            <circle cx="8" cy="6" r="1.5" />
+                          </svg>
+                          <address className="not-italic text-sm text-navy-600 leading-relaxed">
+                            <Lines text={contact.locationLines} />
+                          </address>
+                        </div>
+                      )}
+                      {contact.addressNote && (
+                        <p className="mt-4 text-sm text-navy-500">{contact.addressNote}</p>
+                      )}
                     </div>
-                    <p className="mt-4 text-sm text-navy-500">
-                      Full address provided on booking confirmation.
-                    </p>
-                  </div>
+                  )}
 
                   {/* Response time note */}
-                  <div className="pt-8 border-t border-stone-200">
-                    <div className="bg-stone-50 rounded-lg p-5">
-                      <p className="text-sm font-semibold text-navy-800 mb-2">
-                        Typical response time
-                      </p>
-                      <p className="text-sm text-navy-600 leading-relaxed">
-                        We aim to respond to all enquiries within{' '}
-                        <span className="font-medium text-navy-800">24 hours</span>,
-                        often much sooner. For urgent availability questions,
-                        WhatsApp is the fastest way to reach us.
-                      </p>
+                  {contact.responseTimeText && (
+                    <div className="pt-8 border-t border-stone-200">
+                      <div className="bg-stone-50 rounded-lg p-5">
+                        {contact.responseTimeHeading && (
+                          <p className="text-sm font-semibold text-navy-800 mb-2">
+                            {contact.responseTimeHeading}
+                          </p>
+                        )}
+                        <p className="text-sm text-navy-600 leading-relaxed">
+                          <Lines text={contact.responseTimeText} />
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                 </div>
               </aside>
@@ -182,18 +213,6 @@ export default async function ContactPage({ searchParams }: Props) {
       <Footer />
     </>
   )
-}
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-/**
- * Convert a slug like "the-beach-house" to "The Beach House" for display.
- */
-function formatPropertySlug(slug: string) {
-  return slug
-    .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ')
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
@@ -244,6 +263,23 @@ function EmailIcon() {
     >
       <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" />
       <path d="M1.5 5.5l6.5 4 6.5-4" />
+    </svg>
+  )
+}
+
+function PhoneIcon() {
+  return (
+    <svg
+      className="w-4 h-4"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3.5 2h2.2l1 3-1.4 1.1a7.5 7.5 0 0 0 4.6 4.6L11 9.3l3 1v2.2a1.5 1.5 0 0 1-1.5 1.5A10.5 10.5 0 0 1 2 3.5 1.5 1.5 0 0 1 3.5 2z" />
     </svg>
   )
 }

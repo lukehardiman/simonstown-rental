@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { revalidateAreaGuide } from '@/hooks/revalidate'
+import { revalidateAreaGuide, revalidateAreaGuideDelete } from '@/hooks/revalidate'
 import { isLoggedIn } from '@/lib/access'
 
 export const AreaGuide: CollectionConfig = {
@@ -12,6 +12,8 @@ export const AreaGuide: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['title', 'category', 'area', 'status'],
     group: 'Content',
+    description:
+      'Cards on the Area Guide page. Write a Full Article and the entry also gets its own page, which Google can find.',
   },
   access: {
     read: () => true,
@@ -21,6 +23,7 @@ export const AreaGuide: CollectionConfig = {
   },
   hooks: {
     afterChange: [revalidateAreaGuide],
+    afterDelete: [revalidateAreaGuideDelete],
   },
   fields: [
     {
@@ -33,7 +36,11 @@ export const AreaGuide: CollectionConfig = {
       type: 'text',
       required: true,
       unique: true,
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        description:
+          'The web address of the entry’s own page: /area-guide/your-slug. Lower-case words joined by hyphens.',
+      },
     },
     {
       name: 'status',
@@ -63,6 +70,7 @@ export const AreaGuide: CollectionConfig = {
     {
       name: 'area',
       type: 'select',
+      admin: { description: 'For your own organisation — not shown on the website yet.' },
       options: [
         { label: 'Simon\'s Town', value: 'simons-town' },
         { label: 'Boulders Beach', value: 'boulders' },
@@ -79,15 +87,23 @@ export const AreaGuide: CollectionConfig = {
       name: 'excerpt',
       type: 'textarea',
       maxLength: 200,
+      label: 'Short Description',
+      admin: { description: 'The text shown on the card.' },
     },
     {
       name: 'featuredImage',
       type: 'upload',
       relationTo: 'media',
+      admin: { description: 'The photo shown on the card.' },
     },
     {
       name: 'content',
       type: 'richText',
+      label: 'Full Article',
+      admin: {
+        description:
+          'Optional. Once there is text here, the entry gets its own page at /area-guide/your-slug and its card links to it. Aim for 400+ words of first-hand detail: how to get there, when to go, what it costs, what to avoid.',
+      },
     },
     {
       name: 'insiderTip',
@@ -100,11 +116,17 @@ export const AreaGuide: CollectionConfig = {
     {
       name: 'location',
       type: 'group',
+      label: 'Practical details',
+      admin: { description: 'Website and phone are shown on the entry’s own page when filled in.' },
       fields: [
-        { name: 'latitude', type: 'number', admin: { step: 0.000001 } },
-        { name: 'longitude', type: 'number', admin: { step: 0.000001 } },
-        { name: 'website', type: 'text' },
+        { name: 'website', type: 'text', admin: { placeholder: 'https://…' } },
         { name: 'phone', type: 'text' },
+        {
+          name: 'latitude',
+          type: 'number',
+          admin: { step: 0.000001, description: 'Optional. Helps Google place it on the map.' },
+        },
+        { name: 'longitude', type: 'number', admin: { step: 0.000001 } },
       ],
     },
   ],

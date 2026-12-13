@@ -8,8 +8,26 @@ export interface EnquiryNotificationProps {
   departureDate?: string
   guests?: number
   message: string
+  /** Property name, when the guest enquired about a specific one */
   property?: string
+  siteName?: string | null
 }
+
+export interface GuestConfirmationProps {
+  name: string
+  email: string
+  /** Property name, when the guest enquired about a specific one */
+  property?: string
+  siteName?: string | null
+  contactEmail?: string | null
+  /** Editable wording — Site Settings → Enquiries */
+  subject?: string | null
+  body?: string | null
+  signoff?: string | null
+}
+
+const DEFAULT_SITE_NAME = "Simon's Town Rental"
+const DEFAULT_CONTACT_EMAIL = 'info@simonstownrental.com'
 
 function esc(value: string | number | undefined): string {
   if (value === undefined) return ''
@@ -32,6 +50,7 @@ function row(label: string, value: string | number | undefined): string {
 
 function buildEnquiryHtml(data: EnquiryNotificationProps): string {
   const { name, email, phone, arrivalDate, departureDate, guests, message, property } = data
+  const siteName = data.siteName || DEFAULT_SITE_NAME
   return `<!DOCTYPE html>
 <html>
 <head></head>
@@ -42,7 +61,7 @@ function buildEnquiryHtml(data: EnquiryNotificationProps): string {
         <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.08);">
           <tr>
             <td style="background:#0f2942;padding:28px 32px;color:#ffffff;">
-              <p style="margin:0;font-size:13px;opacity:0.7;letter-spacing:0.08em;text-transform:uppercase;">Simon's Town Rental</p>
+              <p style="margin:0;font-size:13px;opacity:0.7;letter-spacing:0.08em;text-transform:uppercase;">${esc(siteName)}</p>
               <h1 style="margin:6px 0 0;font-size:22px;font-weight:400;letter-spacing:-0.01em;">New Enquiry Received</h1>
             </td>
           </tr>
@@ -80,7 +99,30 @@ function buildEnquiryHtml(data: EnquiryNotificationProps): string {
 </html>`
 }
 
-function buildGuestConfirmationHtml(name: string): string {
+/**
+ * Editable message body → HTML paragraphs. A blank line starts a new
+ * paragraph; {email} becomes a link to the contact address.
+ */
+function bodyToHtml(body: string, contactEmail: string): string {
+  const emailLink = `<a href="mailto:${esc(contactEmail)}" style="color:#0f2942;">${esc(contactEmail)}</a>`
+  return body
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map(
+      (p) =>
+        `<p style="margin:0 0 16px;">${esc(p).replace(/\n/g, '<br>').replaceAll('{email}', emailLink)}</p>`,
+    )
+    .join('\n              ')
+}
+
+function buildGuestConfirmationHtml(data: GuestConfirmationProps): string {
+  const { name, property } = data
+  const siteName = data.siteName || DEFAULT_SITE_NAME
+  const contactEmail = data.contactEmail || DEFAULT_CONTACT_EMAIL
+  const thanks = property
+    ? `Thank you for your enquiry about ${esc(property)}.`
+    : 'Thank you for your enquiry.'
   return `<!DOCTYPE html>
 <html>
 <head></head>
@@ -91,22 +133,21 @@ function buildGuestConfirmationHtml(name: string): string {
         <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.08);">
           <tr>
             <td style="background:#0f2942;padding:28px 32px;color:#ffffff;">
-              <p style="margin:0;font-size:13px;opacity:0.7;letter-spacing:0.08em;text-transform:uppercase;">Simon's Town Rental</p>
+              <p style="margin:0;font-size:13px;opacity:0.7;letter-spacing:0.08em;text-transform:uppercase;">${esc(siteName)}</p>
               <h1 style="margin:6px 0 0;font-size:22px;font-weight:400;letter-spacing:-0.01em;">Thank you for getting in touch</h1>
             </td>
           </tr>
           <tr>
             <td style="padding:32px 32px 8px;color:#334155;font-size:16px;line-height:1.7;">
               <p style="margin:0 0 16px;">Dear ${esc(name)},</p>
-              <p style="margin:0 0 16px;">Thank you for your enquiry about Thomas Street House. We've received your message and will get back to you within 24 hours.</p>
-              <p style="margin:0 0 16px;">In the meantime, if you have any urgent questions you're welcome to reach us at <a href="mailto:info@simonstownrental.com" style="color:#0f2942;">info@simonstownrental.com</a> or via WhatsApp — we're usually pretty quick to respond.</p>
-              <p style="margin:0 0 16px;">We look forward to hearing more about your stay.</p>
-              <p style="margin:0;">Warm regards,<br><strong>The Hardiman Family</strong><br><span style="color:#64748b;font-size:14px;">Simon's Town Rental</span></p>
+              <p style="margin:0 0 16px;">${thanks}</p>
+              ${bodyToHtml(data.body ?? '', contactEmail)}
+              <p style="margin:0;">Warm regards,${data.signoff ? `<br><strong>${esc(data.signoff)}</strong>` : ''}<br><span style="color:#64748b;font-size:14px;">${esc(siteName)}</span></p>
             </td>
           </tr>
           <tr>
             <td style="border-top:1px solid #e2e8f0;padding:16px 32px;color:#94a3b8;font-size:12px;">
-              Thomas Street House &middot; Simon's Town, Cape Peninsula, South Africa
+              ${esc(property || siteName)} &middot; Simon's Town, Cape Peninsula, South Africa
             </td>
           </tr>
         </table>
@@ -117,14 +158,16 @@ function buildGuestConfirmationHtml(name: string): string {
 </html>`
 }
 
-export async function sendGuestConfirmation(data: Pick<EnquiryNotificationProps, 'name' | 'email'>): Promise<void> {
+export async function sendGuestConfirmation(data: GuestConfirmationProps): Promise<void> {
   try {
-    await resend.emails.send({
+    const { error } = await resend.emails.send({
+      // Sending addresses stay fixed: they must match the domain verified in Resend.
       from: "Simon's Town Rental <info@simonstownrental.com>",
       to: data.email,
-      subject: "Thank you for your enquiry — Simon's Town Rental",
-      html: buildGuestConfirmationHtml(data.name),
+      subject: data.subject || `Thank you for your enquiry — ${data.siteName || DEFAULT_SITE_NAME}`,
+      html: buildGuestConfirmationHtml(data),
     })
+    if (error) console.error('[email] Guest confirmation was rejected:', error)
   } catch (err) {
     console.error('[email] Failed to send guest confirmation:', err)
   }
@@ -142,13 +185,17 @@ export async function sendEnquiryNotification(data: EnquiryNotificationProps): P
       return
     }
 
-    await resend.emails.send({
+    // The mail service reports most failures (unverified domain, bad key) in
+    // its response rather than by throwing, so check it explicitly — otherwise
+    // a notification that never left would go unnoticed.
+    const { error } = await resend.emails.send({
       from: "Simon's Town Rental <notifications@simonstownrental.com>",
       to: recipients,
       replyTo: `${data.name} <${data.email}>`,
       subject: `New enquiry from ${data.name}`,
       html: buildEnquiryHtml(data),
     })
+    if (error) console.error('[email] Enquiry notification was rejected:', error)
   } catch (err) {
     console.error('[email] Failed to send enquiry notification:', err)
   }

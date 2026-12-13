@@ -3,6 +3,8 @@ import { Playfair_Display, Libre_Franklin } from 'next/font/google'
 import { GoogleAnalytics } from '@next/third-parties/google'
 import React from 'react'
 
+import { getSiteSettings } from '@/lib/payload'
+
 import '@/styles/globals.css'
 
 const fontDisplay = Playfair_Display({
@@ -25,22 +27,33 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-export const metadata: Metadata = {
-  metadataBase: new URL('https://simonstownrental.com'),
-  title: {
-    default: "Simon's Town Rental — Holiday Accommodation, Cape Peninsula",
-    template: "%s — Simon's Town Rental",
-  },
-  description:
-    "Boutique self-catering holiday rental in historic Simon's Town on South Africa's Cape Peninsula. Mountain and harbour views, walking distance to Boulders Beach.",
-  openGraph: {
-    type: 'website',
-    locale: 'en_ZA',
-    siteName: "Simon's Town Rental",
-  },
-  twitter: {
-    card: 'summary_large_image',
-  },
+/**
+ * Site-wide <head> defaults, from Site Settings → General and Search & Sharing.
+ * Individual pages override the title, description and share image.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings()
+  const siteName = settings.siteName || "Simon's Town Rental"
+  const ogImage = settings.seo?.ogImage
+  const ogImageUrl = typeof ogImage === 'object' && ogImage !== null ? ogImage.url : null
+
+  return {
+    metadataBase: new URL('https://simonstownrental.com'),
+    title: {
+      default: settings.seo?.defaultTitle || siteName,
+      template: `%s — ${siteName}`,
+    },
+    description: settings.seo?.defaultDescription || undefined,
+    openGraph: {
+      type: 'website',
+      locale: 'en_ZA',
+      siteName,
+      ...(ogImageUrl && { images: [{ url: ogImageUrl }] }),
+    },
+    twitter: {
+      card: 'summary_large_image',
+    },
+  }
 }
 
 export default function FrontendLayout({ children }: { children: React.ReactNode }) {

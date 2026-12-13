@@ -11,9 +11,37 @@ interface EnquiryFormData {
   departureDate?: string
   guests?: number
   message: string
+  /** Property slug — '' means "not sure yet" */
+  property?: string
 }
 
-export function EnquiryForm() {
+type EnquiryFormProps = {
+  /** Published properties the guest can enquire about. */
+  properties: { slug: string; title: string }[]
+  /** Slug to pre-select, e.g. when arriving from a property page. */
+  defaultProperty?: string
+  successHeading?: string | null
+  successText?: string | null
+  /** Shown in the error message as the fallback way to get in touch. */
+  contactEmail?: string | null
+}
+
+export function EnquiryForm({
+  properties,
+  defaultProperty,
+  successHeading,
+  successText,
+  contactEmail,
+}: EnquiryFormProps) {
+  // One property: every enquiry is about it. Several: let the guest choose.
+  const showPropertyChoice = properties.length > 1
+  const initialProperty =
+    properties.length === 1
+      ? properties[0].slug
+      : properties.some((p) => p.slug === defaultProperty)
+        ? defaultProperty
+        : ''
+
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -21,7 +49,7 @@ export function EnquiryForm() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<EnquiryFormData>()
+  } = useForm<EnquiryFormData>({ defaultValues: { property: initialProperty } })
 
   const onSubmit = async (data: EnquiryFormData) => {
     setError(null)
@@ -34,7 +62,11 @@ export function EnquiryForm() {
       if (!res.ok) throw new Error('Failed to submit')
       setSubmitted(true)
     } catch {
-      setError('Something went wrong. Please try emailing us directly at info@simonstownrental.com')
+      setError(
+        contactEmail
+          ? `Something went wrong. Please try emailing us directly at ${contactEmail}`
+          : 'Something went wrong. Please try again in a moment.',
+      )
     }
   }
 
@@ -42,16 +74,40 @@ export function EnquiryForm() {
     return (
       <div className="bg-sea-50 border border-sea-200 rounded-lg p-8 text-center">
         <div className="text-sea-600 text-4xl mb-4">✓</div>
-        <h3 className="text-fluid-xl mb-2">Thank you for your enquiry</h3>
-        <p className="text-navy-600">
-          We&rsquo;ll get back to you within 24 hours, usually much sooner.
-        </p>
+        <h3 className="text-fluid-xl mb-2">{successHeading || 'Thank you for your enquiry'}</h3>
+        {successText && <p className="text-navy-600 mx-auto">{successText}</p>}
       </div>
     )
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+      {/* Property — a choice when there are several. With a single property
+          no field is needed: its slug is already in the form's default values
+          and is submitted with the rest. */}
+      {showPropertyChoice && (
+        <div>
+          <label htmlFor="property" className="block text-sm font-medium text-navy-700 mb-1.5">
+            Which house are you interested in?
+          </label>
+          <select
+            id="property"
+            {...register('property')}
+            className="w-full px-4 py-3 border border-stone-300 rounded-sm bg-white
+                       text-navy-950
+                       focus:outline-none focus:ring-2 focus:ring-sea-500 focus:border-sea-500
+                       transition-colors"
+          >
+            <option value="">Either — not sure yet</option>
+            {properties.map((p) => (
+              <option key={p.slug} value={p.slug}>
+                {p.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       {/* Name & Email */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <div>

@@ -17,7 +17,8 @@
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "seed:gallery": "cross-env NODE_OPTIONS=--no-deprecation tsx src/lib/seed-gallery.ts",
-    "seed:production": "cross-env NODE_OPTIONS=--no-deprecation tsx src/lib/seed-production.ts"
+    "seed:production": "cross-env NODE_OPTIONS=--no-deprecation tsx src/lib/seed-production.ts",
+    "seed:content": "cross-env NODE_OPTIONS=--no-deprecation tsx src/lib/seed-content.ts"
   },
   "dependencies": {
     "@next/third-parties": "^16.2.1",
@@ -41,6 +42,7 @@
     "tailwind-merge": "^3.5.0"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.5",
     "@playwright/test": "1.58.2",
     "@testing-library/react": "16.3.0",
     "@types/node": "22.19.9",

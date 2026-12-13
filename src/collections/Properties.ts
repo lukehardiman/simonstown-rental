@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { revalidateProperty } from '@/hooks/revalidate'
+import { revalidateProperty, revalidatePropertyDelete } from '@/hooks/revalidate'
 import { isLoggedIn } from '@/lib/access'
 
 export const Properties: CollectionConfig = {
@@ -10,8 +10,10 @@ export const Properties: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'status', 'sleeps', 'updatedAt'],
+    defaultColumns: ['title', 'status', 'sortOrder', 'updatedAt'],
     group: 'Content',
+    description:
+      'One entry per house. A property appears on the website once its status is Published.',
   },
   access: {
     read: () => true,
@@ -21,6 +23,7 @@ export const Properties: CollectionConfig = {
   },
   hooks: {
     afterChange: [revalidateProperty],
+    afterDelete: [revalidatePropertyDelete],
   },
   fields: [
     {
@@ -36,6 +39,8 @@ export const Properties: CollectionConfig = {
       unique: true,
       admin: {
         position: 'sidebar',
+        description:
+          'The web address: /property/your-slug. Lower-case words joined by hyphens. Changing it later breaks existing links.',
       },
     },
     {
@@ -48,6 +53,17 @@ export const Properties: CollectionConfig = {
       ],
       admin: {
         position: 'sidebar',
+        description: 'Draft = hidden from the public website. Published = live.',
+      },
+    },
+    {
+      name: 'sortOrder',
+      type: 'number',
+      label: 'Display order',
+      defaultValue: 0,
+      admin: {
+        position: 'sidebar',
+        description: 'Lower numbers appear first in menus, on the home page and in the property list.',
       },
     },
     {
@@ -56,7 +72,7 @@ export const Properties: CollectionConfig = {
       label: 'Short Description',
       maxLength: 200,
       admin: {
-        description: 'Used in cards, search results, and meta descriptions',
+        description: 'Shown under the property name at the top of its page, on cards, and in Google results.',
       },
     },
     // ── Hero ──
@@ -64,15 +80,59 @@ export const Properties: CollectionConfig = {
       name: 'heroImage',
       type: 'upload',
       relationTo: 'media',
-      required: true,
       label: 'Hero Image',
+      admin: {
+        description: 'The large photo at the top of the property page. Required before publishing.',
+      },
+      // Drafts may be saved without photography (e.g. a property that is still
+      // being prepared); publishing is blocked until a hero image is set.
+      validate: (value: unknown, { siblingData }: { siblingData?: { status?: string } }) =>
+        siblingData?.status === 'published' && !value
+          ? 'Add a hero image before publishing this property.'
+          : true,
+    },
+    // ── Home page highlight ──
+    {
+      name: 'highlight',
+      type: 'group',
+      label: 'Home page highlight',
+      admin: {
+        description:
+          'How this property is introduced on the home page, beside its first three gallery photos.',
+      },
+      fields: [
+        {
+          name: 'eyebrow',
+          type: 'text',
+          label: 'Small line above the heading',
+          admin: { description: 'Leave blank to use “The House” (one property) or the property name (several).' },
+        },
+        {
+          name: 'heading',
+          type: 'textarea',
+          label: 'Heading',
+          admin: { description: 'Press Enter for a line break. Leave blank to use the property name.', rows: 2 },
+        },
+        {
+          name: 'body',
+          type: 'textarea',
+          label: 'Text',
+          admin: {
+            description: 'Leave a blank line between paragraphs. Leave empty to use the short description.',
+            rows: 6,
+          },
+        },
+      ],
     },
     // ── Gallery ──
     {
       name: 'gallery',
       type: 'array',
       label: 'Photo Gallery',
-      minRows: 1,
+      admin: {
+        description:
+          'Drag to reorder. The first three photos are also used on the home page.',
+      },
       fields: [
         {
           name: 'image',
@@ -87,6 +147,7 @@ export const Properties: CollectionConfig = {
         {
           name: 'room',
           type: 'select',
+          admin: { description: 'For your own organisation — not shown on the website yet.' },
           options: [
             { label: 'Exterior', value: 'exterior' },
             { label: 'Living Area', value: 'living' },
@@ -166,6 +227,7 @@ export const Properties: CollectionConfig = {
       name: 'description',
       type: 'richText',
       label: 'Full Description',
+      admin: { description: 'Appears as “About this property” on the property page.' },
     },
     // ── Location ──
     {
@@ -177,11 +239,12 @@ export const Properties: CollectionConfig = {
           name: 'address',
           type: 'textarea',
           label: 'Street Address',
+          admin: { description: 'Shown at the bottom of the Location section.' },
         },
         {
           name: 'latitude',
           type: 'number',
-          admin: { step: 0.000001 },
+          admin: { step: 0.000001, description: 'Optional. Helps Google place the property on the map.' },
         },
         {
           name: 'longitude',
@@ -189,17 +252,36 @@ export const Properties: CollectionConfig = {
           admin: { step: 0.000001 },
         },
         {
+          name: 'postalCode',
+          type: 'text',
+          label: 'Postal Code',
+          defaultValue: '7975',
+          admin: { description: 'Used in the information Google reads about the property.' },
+        },
+        {
           name: 'distanceToBeach',
           type: 'text',
-          label: 'Distance to Beach',
+          label: 'Distance to Boulders Beach',
           admin: {
-            description: 'e.g. "3-minute walk"',
+            description: 'e.g. "15-minute walk"',
           },
         },
         {
           name: 'distanceToTown',
           type: 'text',
           label: 'Distance to Town Centre',
+        },
+        {
+          name: 'area',
+          type: 'text',
+          label: 'Area',
+          defaultValue: "Simon's Town, Western Cape",
+        },
+        {
+          name: 'nearestAirport',
+          type: 'text',
+          label: 'Nearest Airport',
+          defaultValue: '~50 min from Cape Town International',
         },
       ],
     },
@@ -213,6 +295,9 @@ export const Properties: CollectionConfig = {
           name: 'nightlyRate',
           type: 'number',
           label: 'Nightly Rate (ZAR)',
+          admin: {
+            description: 'The Rates section appears on the property page once at least one rate is filled in.',
+          },
         },
         {
           name: 'weeklyRate',
@@ -235,7 +320,7 @@ export const Properties: CollectionConfig = {
           type: 'textarea',
           label: 'Pricing Notes',
           admin: {
-            description: 'Seasonal variations, long-stay discounts, etc.',
+            description: 'Seasonal variations, long-stay discounts, etc. Shown under the rates table.',
           },
         },
       ],

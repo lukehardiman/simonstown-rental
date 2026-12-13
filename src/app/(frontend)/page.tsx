@@ -3,12 +3,14 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
-import { getPropertyBySlug, getAreaGuide, getSiteSettings } from '@/lib/payload'
-import type { Media, PropertyImage, AreaGuide } from '@/payload-types'
+import { Lines, Paragraphs } from '@/components/ui/Text'
+import { getAreaGuide, getHomepage, hasRichText } from '@/lib/payload'
+import { getNavigation } from '@/lib/navigation'
+import { CATEGORY_LABELS } from '@/lib/labels'
+import { cn } from '@/lib/utils'
+import type { Media, PropertyImage, AreaGuide, Property } from '@/payload-types'
 
 export const metadata: Metadata = {
-  description:
-    "Boutique self-catering holiday rental in historic Simon's Town, South Africa. Mountain views, harbour charm, and the Cape Peninsula on your doorstep.",
   alternates: { canonical: '/' },
 }
 
@@ -22,45 +24,28 @@ function isPropertyImage(v: string | PropertyImage | null | undefined): v is Pro
   return typeof v === 'object' && v !== null
 }
 
-// ── Category labels ────────────────────────────────────────────────────────────
-
-const CATEGORY_LABELS: Record<AreaGuide['category'], string> = {
-  dining:     'Where to Eat',
-  activities: 'Things to Do',
-  nature:     'Nature & Wildlife',
-  beaches:    'Beaches',
-  history:    'History & Culture',
-  shopping:   'Shopping & Markets',
-  daytrips:   'Day Trips',
-  practical:  'Practical Info',
+function isAreaGuide(v: string | AreaGuide | null | undefined): v is AreaGuide {
+  return typeof v === 'object' && v !== null
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default async function HomePage() {
-  const [property, allEntries, siteSettings] = await Promise.all([
-    getPropertyBySlug('thomas-street-house'),
+  const [home, allEntries, nav] = await Promise.all([
+    getHomepage(),
     getAreaGuide(),
-    getSiteSettings(),
+    getNavigation(),
   ])
+  const { settings, properties, multiple, propertiesHref, viewPropertiesLabel } = nav
+  const { hero: heroCopy, welcome, properties: propertiesCopy, area, story, cta } = home
 
-  const homepageHero = isMedia(siteSettings?.homepageHeroImage)
-    ? siteSettings.homepageHeroImage
-    : null
-  const propertyHero = isMedia(property?.heroImage) ? property.heroImage : null
+  const homepageHero = isMedia(settings?.homepageHeroImage) ? settings.homepageHeroImage : null
+  const propertyHero = isMedia(properties[0]?.heroImage) ? properties[0].heroImage : null
   const hero = homepageHero ?? propertyHero
 
-  // First three gallery images for the property highlight grid
-  const galleryImages = (property?.gallery ?? [])
-    .slice(0, 3)
-    .map((item) => {
-      const img = isPropertyImage(item.image) ? item.image : null
-      const src = img?.url ?? img?.sizes?.card?.url ?? null
-      return src ? { src, alt: item.caption ?? img?.alt ?? property?.title ?? '' } : null
-    })
-    .filter((img): img is { src: string; alt: string } => img !== null)
-
-  const areaEntries = allEntries.slice(0, 3)
+  // Editor's picks if set, otherwise the first three entries
+  const featured = (area?.featured ?? []).filter(isAreaGuide)
+  const areaEntries = (featured.length > 0 ? featured : allEntries).slice(0, 3)
 
   return (
     <>
@@ -90,26 +75,37 @@ export default async function HomePage() {
 
           <div className="container-site relative z-20">
             <div className="max-w-3xl stagger-children">
-              <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-300 mb-4">
-                Simon&rsquo;s Town, Cape Peninsula
-              </p>
+              {heroCopy?.eyebrow && (
+                <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-300 mb-4">
+                  {heroCopy.eyebrow}
+                </p>
+              )}
               <h1 className="text-white mb-6">
-                Your home on the
-                <br />
-                <span className="text-sea-300">Cape Peninsula</span>
+                {heroCopy?.heading}
+                {heroCopy?.heading && heroCopy?.headingAccent && <br />}
+                {heroCopy?.headingAccent && (
+                  <span className="text-sea-300">{heroCopy.headingAccent}</span>
+                )}
               </h1>
-              <p className="text-fluid-lg text-white/80 max-w-xl mb-10 leading-relaxed">
-                A carefully curated holiday home in one of South Africa&rsquo;s
-                most historic coastal towns. Mountain views, harbour walks, and
-                the wild beauty of Cape Point — all on your doorstep.
-              </p>
+              {heroCopy?.intro && (
+                <p className="text-fluid-lg text-white/80 max-w-xl mb-10 leading-relaxed">
+                  <Lines text={heroCopy.intro} />
+                </p>
+              )}
               <div className="flex flex-wrap gap-4">
-                <Link href="/property/thomas-street-house" className="btn-primary">
-                  View the House
-                </Link>
-                <Link href="/contact" className="btn border-2 border-white text-white hover:bg-white hover:text-navy-950">
-                  Make an Enquiry
-                </Link>
+                {properties.length > 0 && (
+                  <Link href={propertiesHref} className="btn-primary">
+                    {heroCopy?.primaryCtaLabel || viewPropertiesLabel}
+                  </Link>
+                )}
+                {heroCopy?.secondaryCtaLabel && (
+                  <Link
+                    href="/contact"
+                    className="btn border-2 border-white text-white hover:bg-white hover:text-navy-950"
+                  >
+                    {heroCopy.secondaryCtaLabel}
+                  </Link>
+                )}
               </div>
             </div>
           </div>
@@ -123,157 +119,90 @@ export default async function HomePage() {
         </section>
 
         {/* ═══════ INTRODUCTION ═══════ */}
-        <section className="section-padding bg-stone-50">
-          <div className="container-narrow text-center">
-            <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-600 mb-4">
-              Welcome
-            </p>
-            <h2 className="mb-8">
-              Where the mountain meets the sea
-            </h2>
-            <p className="text-fluid-lg text-navy-700 mx-auto max-w-2xl leading-relaxed">
-              Nestled between the slopes of the Cape Peninsula mountains and the
-              calm waters of False Bay, Simon&rsquo;s Town offers a rare
-              combination of natural beauty, naval heritage, and authentic South
-              African warmth. Our family home has been part of this community for
-              generations.
-            </p>
-          </div>
-        </section>
-
-        {/* ═══════ PROPERTY HIGHLIGHT ═══════ */}
-        <section className="section-padding bg-white">
-          <div className="container-site">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-              {/* Image grid — gallery[0], gallery[1], gallery[2] only */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-2 aspect-[16/10] rounded-lg bg-stone-200 overflow-hidden relative">
-                  {galleryImages[0] ? (
-                    <Image
-                      src={galleryImages[0].src}
-                      alt={galleryImages[0].alt}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 1024px) 100vw, 50vw"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 bg-gradient-to-br from-sea-100 to-stone-200 flex items-center justify-center text-stone-400 text-sm">
-                      Property exterior
-                    </div>
-                  )}
-                </div>
-
-                <div className="aspect-square rounded-lg bg-stone-200 overflow-hidden relative">
-                  {galleryImages[1] ? (
-                    <Image
-                      src={galleryImages[1].src}
-                      alt={galleryImages[1].alt}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 1024px) 50vw, 25vw"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 bg-gradient-to-br from-sea-50 to-stone-200 flex items-center justify-center text-stone-400 text-sm">
-                      Living area
-                    </div>
-                  )}
-                </div>
-
-                <div className="aspect-square rounded-lg bg-stone-200 overflow-hidden relative">
-                  {galleryImages[2] ? (
-                    <Image
-                      src={galleryImages[2].src}
-                      alt={galleryImages[2].alt}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 1024px) 50vw, 25vw"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 bg-gradient-to-br from-fynbos-50 to-stone-200 flex items-center justify-center text-stone-400 text-sm">
-                      View
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Text */}
-              <div>
-                <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-fynbos-500 mb-4">
-                  The House
+        {(welcome?.heading || welcome?.body) && (
+          <section className="section-padding bg-stone-50">
+            <div className="container-narrow text-center">
+              {welcome.eyebrow && (
+                <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-600 mb-4">
+                  {welcome.eyebrow}
                 </p>
-                <h2 className="mb-6">
-                  Space, comfort, and
-                  <br />
-                  that view
-                </h2>
-                <div className="prose-rental">
-                  <p>
-                    A spacious, sun-filled family home with mountain and harbour
-                    views. Fully self-catering with everything you need for a
-                    week, a month, or a season on the peninsula.
-                  </p>
-                  <p>
-                    Three bedrooms, two bathrooms, a private garden with braai,
-                    and secure parking. Walking distance to the historic
-                    waterfront, restaurants, and the famous Boulders Beach
-                    penguin colony.
-                  </p>
-                </div>
+              )}
+              {welcome.heading && <h2 className="mb-8">{welcome.heading}</h2>}
+              <Paragraphs
+                text={welcome.body}
+                className="text-fluid-lg text-navy-700 mx-auto max-w-2xl leading-relaxed [&:not(:last-child)]:mb-6"
+              />
+            </div>
+          </section>
+        )}
 
-                {/* Key specs */}
-                <div className="grid grid-cols-3 gap-6 mt-8 mb-8 py-6 border-y border-stone-200">
-                  <div>
-                    <p className="text-fluid-2xl font-display text-sea-600">
-                      {property?.details?.bedrooms ?? 3}
+        {/* ═══════ PROPERTIES ═══════ */}
+        {properties.length > 0 && (
+          <section className="section-padding bg-white">
+            <div className="container-site">
+              {/* Section heading — only needed once there is more than one house */}
+              {multiple && (propertiesCopy?.heading || propertiesCopy?.eyebrow) && (
+                <div className="text-center mb-16">
+                  {propertiesCopy.eyebrow && (
+                    <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-fynbos-500 mb-4 mx-auto">
+                      {propertiesCopy.eyebrow}
                     </p>
-                    <p className="text-sm text-navy-500">Bedrooms</p>
-                  </div>
-                  <div>
-                    <p className="text-fluid-2xl font-display text-sea-600">
-                      {property?.details?.bathrooms ?? 2}
-                    </p>
-                    <p className="text-sm text-navy-500">Bathrooms</p>
-                  </div>
-                  <div>
-                    <p className="text-fluid-2xl font-display text-sea-600">
-                      {property?.details?.sleeps ?? 6}
-                    </p>
-                    <p className="text-sm text-navy-500">Sleeps</p>
-                  </div>
+                  )}
+                  {propertiesCopy.heading && <h2>{propertiesCopy.heading}</h2>}
                 </div>
+              )}
 
-                <Link href="/property/thomas-street-house" className="btn-secondary">
-                  Full Property Details
-                </Link>
+              <div className="space-y-20 lg:space-y-28">
+                {properties.map((property, index) => (
+                  <PropertyHighlight
+                    key={property.id}
+                    property={property}
+                    // With several houses, alternate photo left / photo right
+                    flip={index % 2 === 1}
+                    eyebrowFallback={
+                      multiple
+                        ? property.title
+                        : settings.header?.propertiesLabelSingular || 'The House'
+                    }
+                    // A single house needs no name above its own heading
+                    headingLevel={multiple ? 'h3' : 'h2'}
+                    buttonLabel={propertiesCopy?.buttonLabel}
+                  />
+                ))}
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* ═══════ AREA HIGHLIGHTS ═══════ */}
-        <section className="section-padding bg-stone-50 relative grain">
-          <div className="container-site relative z-10">
-            <div className="text-center mb-16">
-              <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-600 mb-4">
-                The Peninsula
-              </p>
-              <h2 className="mb-4">More than a place to stay</h2>
-              <p className="text-fluid-base text-navy-600 max-w-xl mx-auto">
-                From Boulders Beach to Cape Point, the South Peninsula is one
-                of the world&rsquo;s great stretches of coastline.
-              </p>
-            </div>
+        {areaEntries.length > 0 && (
+          <section className="section-padding bg-stone-50 relative grain">
+            <div className="container-site relative z-10">
+              <div className="text-center mb-16">
+                {area?.eyebrow && (
+                  <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-600 mb-4 mx-auto">
+                    {area.eyebrow}
+                  </p>
+                )}
+                {area?.heading && <h2 className="mb-4">{area.heading}</h2>}
+                {area?.body && (
+                  <p className="text-fluid-base text-navy-600 max-w-xl mx-auto">
+                    <Lines text={area.body} />
+                  </p>
+                )}
+              </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {areaEntries.length > 0 ? (
-                areaEntries.map((entry) => {
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {areaEntries.map((entry) => {
                   const img = isMedia(entry.featuredImage) ? entry.featuredImage : null
                   const imgSrc = img?.url ?? img?.sizes?.medium?.url ?? null
+
+                  const href = hasRichText(entry.content) ? `/area-guide/${entry.slug}` : null
 
                   return (
                     <div
                       key={entry.id}
-                      className="group bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300"
+                      className="group relative bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300"
                     >
                       <div className="aspect-[4/3] bg-stone-200 relative overflow-hidden">
                         {imgSrc ? (
@@ -294,7 +223,18 @@ export default async function HomePage() {
                         <p className="text-xs font-medium tracking-wide-caps uppercase text-fynbos-500 mb-2">
                           {CATEGORY_LABELS[entry.category]}
                         </p>
-                        <h3 className="text-fluid-lg mb-2">{entry.title}</h3>
+                        <h3 className="text-fluid-lg mb-2">
+                          {href ? (
+                            <Link
+                              href={href}
+                              className="hover:text-sea-600 transition-colors after:absolute after:inset-0"
+                            >
+                              {entry.title}
+                            </Link>
+                          ) : (
+                            entry.title
+                          )}
+                        </h3>
                         {entry.excerpt && (
                           <p className="text-sm text-navy-600 leading-relaxed line-clamp-3">
                             {entry.excerpt}
@@ -303,106 +243,198 @@ export default async function HomePage() {
                       </div>
                     </div>
                   )
-                })
-              ) : (
-                // Static fallback if no area guide entries exist yet
-                [{
-                  title: 'Boulders Beach',
-                  description: 'The famous African penguin colony — a 5-minute walk from the house.',
-                  category: 'Nature',
-                }, {
-                  title: 'Kalk Bay Harbour',
-                  description: 'Fresh fish, artisan shops, and the best café culture on the peninsula.',
-                  category: 'Dining & Culture',
-                }, {
-                  title: 'Cape Point',
-                  description: 'Where the Atlantic meets the Indian Ocean. Hiking, wildlife, and drama.',
-                  category: 'Day Trip',
-                }].map((item) => (
-                  <div
-                    key={item.title}
-                    className="group bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300"
-                  >
-                    <div className="aspect-[4/3] bg-stone-200 relative overflow-hidden">
-                      <div className="absolute inset-0 bg-gradient-to-br from-sea-100 to-stone-200 flex items-center justify-center text-stone-400 text-sm">
-                        {item.title}
-                      </div>
-                    </div>
-                    <div className="p-6">
-                      <p className="text-xs font-medium tracking-wide-caps uppercase text-fynbos-500 mb-2">
-                        {item.category}
-                      </p>
-                      <h3 className="text-fluid-lg mb-2">{item.title}</h3>
-                      <p className="text-sm text-navy-600 leading-relaxed">
-                        {item.description}
-                      </p>
-                    </div>
-                  </div>
-                ))
+                })}
+              </div>
+
+              {area?.buttonLabel && (
+                <div className="text-center mt-12">
+                  <Link href="/area-guide" className="btn-secondary">
+                    {area.buttonLabel}
+                  </Link>
+                </div>
               )}
             </div>
-
-            <div className="text-center mt-12">
-              <Link href="/area-guide" className="btn-secondary">
-                Explore the Area Guide
-              </Link>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* ═══════ FAMILY STORY TEASER ═══════ */}
-        <section className="section-padding bg-navy-950 text-white relative overflow-hidden">
-          <div className="absolute inset-0 opacity-5">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,_rgba(46,145,165,0.3),_transparent_60%)]" />
-          </div>
-          <div className="container-narrow relative z-10 text-center">
-            <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-400 mb-4">
-              Our Story
-            </p>
-            <h2 className="text-white mb-6">
-              Rooted in the Deep South
-            </h2>
-            <p className="text-fluid-lg text-white/70 max-w-2xl mx-auto mb-10">
-              The Hardiman family connection to Simon&rsquo;s Town stretches
-              back generations. This isn&rsquo;t a corporate rental — it&rsquo;s
-              our family home, and we share it with the same pride and care
-              we&rsquo;d offer any guest.
-            </p>
-            <Link
-              href="/family"
-              className="btn border-2 border-white/30 text-white hover:bg-white hover:text-navy-950 transition-all"
-            >
-              Read the Family Story
-            </Link>
-          </div>
-        </section>
+        {(story?.heading || story?.body) && (
+          <section className="section-padding bg-navy-950 text-white relative overflow-hidden">
+            <div className="absolute inset-0 opacity-5">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,_rgba(46,145,165,0.3),_transparent_60%)]" />
+            </div>
+            <div className="container-narrow relative z-10 text-center">
+              {story.eyebrow && (
+                <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-sea-400 mb-4">
+                  {story.eyebrow}
+                </p>
+              )}
+              {story.heading && <h2 className="text-white mb-6">{story.heading}</h2>}
+              <Paragraphs
+                text={story.body}
+                className="text-fluid-lg text-white/70 max-w-2xl mx-auto mb-6 last-of-type:mb-10"
+              />
+              {story.buttonLabel && (
+                <Link
+                  href={story.buttonUrl || '/family'}
+                  className="btn border-2 border-white/30 text-white hover:bg-white hover:text-navy-950 transition-all"
+                >
+                  {story.buttonLabel}
+                </Link>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* ═══════ CTA ═══════ */}
-        <section className="section-padding bg-sea-600 text-white">
-          <div className="container-narrow text-center">
-            <h2 className="text-white mb-4">
-              Ready to plan your stay?
-            </h2>
-            <p className="text-fluid-base text-white/80 max-w-lg mx-auto mb-8">
-              Whether it&rsquo;s a week by the sea, a month of remote work, or
-              a full southern hemisphere summer — we&rsquo;d love to host you.
-            </p>
-            <div className="flex flex-wrap justify-center gap-4">
-              <Link href="/contact" className="btn bg-white text-sea-700 hover:bg-stone-50 font-semibold">
-                Make an Enquiry
-              </Link>
-              <Link
-                href="/property/thomas-street-house"
-                className="btn border-2 border-white text-white hover:bg-white/10"
-              >
-                View the House
-              </Link>
+        {(cta?.heading || cta?.body) && (
+          <section className="section-padding bg-sea-600 text-white">
+            <div className="container-narrow text-center">
+              {cta.heading && <h2 className="text-white mb-4">{cta.heading}</h2>}
+              {cta.body && (
+                <p className="text-fluid-base text-white/80 max-w-lg mx-auto mb-8">
+                  <Lines text={cta.body} />
+                </p>
+              )}
+              <div className="flex flex-wrap justify-center gap-4">
+                {cta.primaryLabel && (
+                  <Link
+                    href="/contact"
+                    className="btn bg-white text-sea-700 hover:bg-stone-50 font-semibold"
+                  >
+                    {cta.primaryLabel}
+                  </Link>
+                )}
+                {properties.length > 0 && (
+                  <Link
+                    href={propertiesHref}
+                    className="btn border-2 border-white text-white hover:bg-white/10"
+                  >
+                    {cta.secondaryLabel || viewPropertiesLabel}
+                  </Link>
+                )}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
       </main>
 
       <Footer />
     </>
+  )
+}
+
+// ── Property highlight ────────────────────────────────────────────────────────
+
+/**
+ * One house on the home page: its first three gallery photos beside a heading,
+ * short text and key specs. Wording comes from the property's "Home page
+ * highlight" fields, falling back to its name and short description.
+ */
+function PropertyHighlight({
+  property,
+  flip,
+  eyebrowFallback,
+  headingLevel: Heading,
+  buttonLabel,
+}: {
+  property: Property
+  flip: boolean
+  eyebrowFallback: string
+  headingLevel: 'h2' | 'h3'
+  buttonLabel?: string | null
+}) {
+  const images = (property.gallery ?? [])
+    .slice(0, 3)
+    .map((item) => {
+      const img = isPropertyImage(item.image) ? item.image : null
+      const src = img?.url ?? img?.sizes?.card?.url ?? null
+      return src ? { src, alt: item.caption ?? img?.alt ?? property.title } : null
+    })
+    .filter((img): img is { src: string; alt: string } => img !== null)
+
+  const { highlight, details } = property
+  const eyebrow = highlight?.eyebrow || eyebrowFallback
+  const heading = highlight?.heading || property.title
+  const body = highlight?.body || property.excerpt
+
+  const placeholders = ['Property exterior', 'Living area', 'View']
+  const placeholderTints = [
+    'from-sea-100 to-stone-200',
+    'from-sea-50 to-stone-200',
+    'from-fynbos-50 to-stone-200',
+  ]
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+      {/* Image grid — gallery[0], gallery[1], gallery[2] only */}
+      <div className={cn('grid grid-cols-2 gap-4', flip && 'lg:order-2')}>
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            className={cn(
+              'rounded-lg bg-stone-200 overflow-hidden relative',
+              i === 0 ? 'col-span-2 aspect-[16/10]' : 'aspect-square',
+            )}
+          >
+            {images[i] ? (
+              <Image
+                src={images[i].src}
+                alt={images[i].alt}
+                fill
+                className="object-cover"
+                sizes={
+                  i === 0 ? '(max-width: 1024px) 100vw, 50vw' : '(max-width: 1024px) 50vw, 25vw'
+                }
+              />
+            ) : (
+              <div
+                className={cn(
+                  'absolute inset-0 bg-gradient-to-br flex items-center justify-center text-stone-400 text-sm',
+                  placeholderTints[i],
+                )}
+              >
+                {placeholders[i]}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Text */}
+      <div>
+        <p className="font-body text-fluid-sm font-medium tracking-wide-caps uppercase text-fynbos-500 mb-4">
+          {eyebrow}
+        </p>
+        <Heading className={cn('mb-6', Heading === 'h3' && 'text-fluid-3xl')}>
+          <Lines text={heading} />
+        </Heading>
+        <div className="prose-rental">
+          <Paragraphs text={body} />
+        </div>
+
+        {/* Key specs */}
+        <div className="grid grid-cols-3 gap-6 mt-8 mb-8 py-6 border-y border-stone-200">
+          <div>
+            <p className="text-fluid-2xl font-display text-sea-600">{details.bedrooms}</p>
+            <p className="text-sm text-navy-500">Bedrooms</p>
+          </div>
+          <div>
+            <p className="text-fluid-2xl font-display text-sea-600">{details.bathrooms}</p>
+            <p className="text-sm text-navy-500">Bathrooms</p>
+          </div>
+          <div>
+            <p className="text-fluid-2xl font-display text-sea-600">{details.sleeps}</p>
+            <p className="text-sm text-navy-500">Sleeps</p>
+          </div>
+        </div>
+
+        {buttonLabel && (
+          <Link href={`/property/${property.slug}`} className="btn-secondary">
+            {buttonLabel}
+          </Link>
+        )}
+      </div>
+    </div>
   )
 }

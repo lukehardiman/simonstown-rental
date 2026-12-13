@@ -2,30 +2,14 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
+import { CATEGORY_LABELS } from '@/lib/labels'
 import type { AreaGuide, Media } from '@/payload-types'
 
+/** An entry as shown on a card; `hasArticle` means it has its own page. */
+type CardEntry = AreaGuide & { hasArticle?: boolean }
+
 // ── Category config ───────────────────────────────────────────────────────────
-
-const FILTERS = [
-  { value: 'all',        label: 'All' },
-  { value: 'dining',     label: 'Where to Eat' },
-  { value: 'activities', label: 'Things to Do' },
-  { value: 'nature',     label: 'Nature & Wildlife' },
-  { value: 'beaches',    label: 'Beaches' },
-  { value: 'history',    label: 'History & Culture' },
-  { value: 'daytrips',   label: 'Day Trips' },
-] as const
-
-const CATEGORY_LABELS: Record<AreaGuide['category'], string> = {
-  dining:     'Where to Eat',
-  activities: 'Things to Do',
-  nature:     'Nature & Wildlife',
-  beaches:    'Beaches',
-  history:    'History & Culture',
-  shopping:   'Shopping & Markets',
-  daytrips:   'Day Trips',
-  practical:  'Practical Info',
-}
 
 const CATEGORY_PILL: Record<AreaGuide['category'], string> = {
   dining:     'bg-fynbos-100 text-fynbos-700',
@@ -46,8 +30,17 @@ function isMedia(v: (string | null) | Media | undefined): v is Media {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function AreaGuideFilter({ entries }: { entries: AreaGuide[] }) {
+export function AreaGuideFilter({ entries }: { entries: CardEntry[] }) {
   const [active, setActive] = useState<string>('all')
+
+  // One filter per category that actually has entries, in the labels' order —
+  // so every published entry is reachable and no filter leads to an empty grid.
+  const filters = [
+    { value: 'all', label: 'All' },
+    ...(Object.keys(CATEGORY_LABELS) as AreaGuide['category'][])
+      .filter((category) => entries.some((e) => e.category === category))
+      .map((category) => ({ value: category, label: CATEGORY_LABELS[category] })),
+  ]
 
   const filtered = active === 'all'
     ? entries
@@ -57,7 +50,7 @@ export function AreaGuideFilter({ entries }: { entries: AreaGuide[] }) {
     <>
       {/* Filter bar */}
       <div className="flex flex-wrap gap-2 mb-10">
-        {FILTERS.map((f) => (
+        {filters.map((f) => (
           <button
             key={f.value}
             onClick={() => setActive(f.value)}
@@ -91,12 +84,13 @@ export function AreaGuideFilter({ entries }: { entries: AreaGuide[] }) {
 
 // ── Entry card ────────────────────────────────────────────────────────────────
 
-function EntryCard({ entry }: { entry: AreaGuide }) {
+function EntryCard({ entry }: { entry: CardEntry }) {
   const image = isMedia(entry.featuredImage) ? entry.featuredImage : null
   const imgSrc = image?.url ?? image?.sizes?.medium?.url ?? null
+  const href = entry.hasArticle ? `/area-guide/${entry.slug}` : null
 
   return (
-    <article className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col">
+    <article className="group relative bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col">
 
       {/* Image */}
       <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden flex-shrink-0">
@@ -138,7 +132,14 @@ function EntryCard({ entry }: { entry: AreaGuide }) {
         </span>
 
         <h3 className="text-fluid-lg font-display text-navy-950 mb-2 leading-snug">
-          {entry.title}
+          {href ? (
+            // The stretched link makes the whole card clickable
+            <Link href={href} className="hover:text-sea-600 transition-colors after:absolute after:inset-0">
+              {entry.title}
+            </Link>
+          ) : (
+            entry.title
+          )}
         </h3>
 
         {entry.excerpt && (
@@ -167,6 +168,12 @@ function EntryCard({ entry }: { entry: AreaGuide }) {
               {entry.insiderTip}
             </p>
           </div>
+        )}
+
+        {href && (
+          <p className="mt-4 text-sm font-medium text-sea-600" aria-hidden="true">
+            Read the guide &rarr;
+          </p>
         )}
       </div>
     </article>

@@ -15,6 +15,7 @@ import { AreaGuide } from './collections/AreaGuide'
 import { Pages } from './collections/Pages'
 import { Enquiries } from './collections/Enquiries'
 import { SiteSettings } from './globals/SiteSettings'
+import { Homepage } from './globals/Homepage'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -30,7 +31,7 @@ export default buildConfig({
     },
   },
   collections: [Properties, PropertyImages, AreaGuide, Pages, Media, Enquiries, Users],
-  globals: [SiteSettings],
+  globals: [Homepage, SiteSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
@@ -89,8 +90,12 @@ export default buildConfig({
         `${doc?.title || 'Simon\'s Town Rental'} — Holiday Accommodation, Cape Peninsula`,
       generateDescription: ({ doc }) =>
         doc?.excerpt || 'Boutique holiday rental in historic Simon\'s Town on South Africa\'s Cape Peninsula. Self-catering accommodation with mountain and harbour views.',
-      generateURL: ({ doc }) =>
-        `${process.env.NEXT_PUBLIC_SITE_URL || 'https://simonstownrental.com'}/${doc?.slug || ''}`,
+      generateURL: ({ doc, collectionSlug }) => {
+        const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://simonstownrental.com'
+        if (collectionSlug === 'properties') return `${base}/property/${doc?.slug || ''}`
+        if (collectionSlug === 'area-guide') return `${base}/area-guide/${doc?.slug || ''}`
+        return `${base}/${doc?.slug || ''}`
+      },
     }),
   ],
   serverURL: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',

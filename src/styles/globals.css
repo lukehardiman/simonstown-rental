@@ -13,7 +13,11 @@
     --color-surface: #ffffff;
     --color-surface-warm: #f2ede6;
 
-    --header-height: 4.5rem;
+    /* Header = optional announcement banner + the logo/menu row.
+       --announcement-height is raised by the header when a banner is shown. */
+    --header-row-height: 4.5rem;
+    --announcement-height: 0rem;
+    --header-height: calc(var(--header-row-height) + var(--announcement-height));
     --content-max: 72rem;
     --content-narrow: 48rem;
     --content-padding: clamp(1.25rem, 1rem + 1.5vw, 3rem);
