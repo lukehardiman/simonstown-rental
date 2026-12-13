@@ -70,7 +70,9 @@ export default async function HomePage() {
         {/* ═══════ HERO ═══════ */}
         <section className="relative min-h-[100svh] flex items-end pb-16 md:pb-24 overflow-hidden">
           <div className="absolute inset-0 z-0">
-            <div className="absolute inset-0 bg-navy-950/0 z-10" />
+            {/* Bottom gradient — lifts the headline, intro and buttons off the photo
+                while leaving the sky untouched */}
+            <div className="absolute inset-0 z-10 bg-gradient-to-t from-navy-950/80 via-navy-950/40 via-45% to-transparent to-80%" />
             {hero?.url ? (
               <Image
                 src={hero.url}
