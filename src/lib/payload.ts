@@ -74,6 +74,52 @@ export async function getAreaGuide(category?: string) {
 }
 
 /**
+ * Fetch a single area guide entry by slug
+ */
+export const getAreaGuideBySlug = cache(async (slug: string) => {
+  const payload = await getPayloadClient()
+  const result = await payload.find({
+    collection: 'area-guide',
+    where: { slug: { equals: slug }, ...statusFilter() },
+    limit: 1,
+    depth: 1,
+  })
+  return result.docs[0] || null
+})
+
+/**
+ * Whether a rich-text field holds any actual text.
+ *
+ * An editor that was opened and left empty still saves a root node with an
+ * empty paragraph, so "is the field set" is not enough.
+ */
+export function hasRichText(content: unknown): boolean {
+  const walk = (node: unknown): boolean => {
+    if (typeof node !== 'object' || node === null) return false
+    const n = node as { text?: unknown; type?: unknown; children?: unknown }
+    if (typeof n.text === 'string' && n.text.trim() !== '') return true
+    if (n.type === 'upload') return true
+    return Array.isArray(n.children) && n.children.some(walk)
+  }
+  return walk((content as { root?: unknown } | null | undefined)?.root)
+}
+
+/**
+ * Fetch every extra page — Pages entries other than the four fixed ones.
+ * Each is served at /<slug> by the catch-all route.
+ */
+export async function getExtraPages() {
+  const payload = await getPayloadClient()
+  const result = await payload.find({
+    collection: 'pages',
+    where: { slug: { not_in: Object.keys(DEFAULT_PAGES) }, ...statusFilter() },
+    depth: 0,
+    limit: 200,
+  })
+  return result.docs
+}
+
+/**
  * Fetch a page by slug
  */
 export const getPageBySlug = cache(async (slug: string) => {

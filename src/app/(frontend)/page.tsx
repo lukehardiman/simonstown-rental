@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { Lines, Paragraphs } from '@/components/ui/Text'
-import { getAreaGuide, getHomepage } from '@/lib/payload'
+import { getAreaGuide, getHomepage, hasRichText } from '@/lib/payload'
 import { getNavigation } from '@/lib/navigation'
 import { CATEGORY_LABELS } from '@/lib/labels'
 import { cn } from '@/lib/utils'
@@ -195,10 +195,12 @@ export default async function HomePage() {
                   const img = isMedia(entry.featuredImage) ? entry.featuredImage : null
                   const imgSrc = img?.url ?? img?.sizes?.medium?.url ?? null
 
+                  const href = hasRichText(entry.content) ? `/area-guide/${entry.slug}` : null
+
                   return (
                     <div
                       key={entry.id}
-                      className="group bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300"
+                      className="group relative bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300"
                     >
                       <div className="aspect-[4/3] bg-stone-200 relative overflow-hidden">
                         {imgSrc ? (
@@ -219,7 +221,18 @@ export default async function HomePage() {
                         <p className="text-xs font-medium tracking-wide-caps uppercase text-fynbos-500 mb-2">
                           {CATEGORY_LABELS[entry.category]}
                         </p>
-                        <h3 className="text-fluid-lg mb-2">{entry.title}</h3>
+                        <h3 className="text-fluid-lg mb-2">
+                          {href ? (
+                            <Link
+                              href={href}
+                              className="hover:text-sea-600 transition-colors after:absolute after:inset-0"
+                            >
+                              {entry.title}
+                            </Link>
+                          ) : (
+                            entry.title
+                          )}
+                        </h3>
                         {entry.excerpt && (
                           <p className="text-sm text-navy-600 leading-relaxed line-clamp-3">
                             {entry.excerpt}

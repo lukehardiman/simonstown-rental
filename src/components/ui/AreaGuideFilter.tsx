@@ -2,8 +2,12 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { CATEGORY_LABELS } from '@/lib/labels'
 import type { AreaGuide, Media } from '@/payload-types'
+
+/** An entry as shown on a card; `hasArticle` means it has its own page. */
+type CardEntry = AreaGuide & { hasArticle?: boolean }
 
 // ── Category config ───────────────────────────────────────────────────────────
 
@@ -26,7 +30,7 @@ function isMedia(v: (string | null) | Media | undefined): v is Media {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function AreaGuideFilter({ entries }: { entries: AreaGuide[] }) {
+export function AreaGuideFilter({ entries }: { entries: CardEntry[] }) {
   const [active, setActive] = useState<string>('all')
 
   // One filter per category that actually has entries, in the labels' order —
@@ -80,12 +84,13 @@ export function AreaGuideFilter({ entries }: { entries: AreaGuide[] }) {
 
 // ── Entry card ────────────────────────────────────────────────────────────────
 
-function EntryCard({ entry }: { entry: AreaGuide }) {
+function EntryCard({ entry }: { entry: CardEntry }) {
   const image = isMedia(entry.featuredImage) ? entry.featuredImage : null
   const imgSrc = image?.url ?? image?.sizes?.medium?.url ?? null
+  const href = entry.hasArticle ? `/area-guide/${entry.slug}` : null
 
   return (
-    <article className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col">
+    <article className="group relative bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col">
 
       {/* Image */}
       <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden flex-shrink-0">
@@ -127,7 +132,14 @@ function EntryCard({ entry }: { entry: AreaGuide }) {
         </span>
 
         <h3 className="text-fluid-lg font-display text-navy-950 mb-2 leading-snug">
-          {entry.title}
+          {href ? (
+            // The stretched link makes the whole card clickable
+            <Link href={href} className="hover:text-sea-600 transition-colors after:absolute after:inset-0">
+              {entry.title}
+            </Link>
+          ) : (
+            entry.title
+          )}
         </h3>
 
         {entry.excerpt && (
@@ -156,6 +168,12 @@ function EntryCard({ entry }: { entry: AreaGuide }) {
               {entry.insiderTip}
             </p>
           </div>
+        )}
+
+        {href && (
+          <p className="mt-4 text-sm font-medium text-sea-600" aria-hidden="true">
+            Read the guide &rarr;
+          </p>
         )}
       </div>
     </article>

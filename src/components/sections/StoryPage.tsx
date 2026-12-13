@@ -4,15 +4,16 @@ import { RichText } from '@payloadcms/richtext-lexical/react'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { Lines } from '@/components/ui/Text'
-import { getSystemPage } from '@/lib/payload'
+import type { SystemPage } from '@/lib/payload'
 import { cn } from '@/lib/utils'
 
 /**
- * Shared layout for the long-read pages (History, Family): coloured banner,
- * rich-text body, closing strip linking to another page.
+ * Shared layout for the long-read pages (History, Family, and any extra page
+ * created under Content → Pages): coloured banner, rich-text body, closing
+ * strip linking to another page.
  *
- * All wording comes from the matching entry under Content → Pages. Only the
- * colour scheme is decided here.
+ * All wording comes from the Pages entry. Only the colour scheme is decided
+ * here.
  */
 
 const THEMES = {
@@ -39,17 +40,17 @@ const THEMES = {
   },
 }
 
-export async function StoryPage({
-  slug,
+export function StoryPage({
+  page,
   theme,
   enquiryButton = false,
 }: {
-  slug: 'history' | 'family'
+  page: Pick<SystemPage, 'hero' | 'content' | 'callout'>
   theme: keyof typeof THEMES
   /** Show a "Make an Enquiry" button under the main text. */
   enquiryButton?: boolean
 }) {
-  const { hero, content, callout } = await getSystemPage(slug)
+  const { hero, content, callout } = page
   const t = THEMES[theme]
 
   return (

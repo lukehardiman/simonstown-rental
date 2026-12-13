@@ -92,10 +92,8 @@ export default buildConfig({
         doc?.excerpt || 'Boutique holiday rental in historic Simon\'s Town on South Africa\'s Cape Peninsula. Self-catering accommodation with mountain and harbour views.',
       generateURL: ({ doc, collectionSlug }) => {
         const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://simonstownrental.com'
-        // Properties live under /property/; area guide entries have no page of
-        // their own yet, so they point at the listing.
         if (collectionSlug === 'properties') return `${base}/property/${doc?.slug || ''}`
-        if (collectionSlug === 'area-guide') return `${base}/area-guide`
+        if (collectionSlug === 'area-guide') return `${base}/area-guide/${doc?.slug || ''}`
         return `${base}/${doc?.slug || ''}`
       },
     }),

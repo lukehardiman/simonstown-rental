@@ -35,14 +35,19 @@ export const revalidatePropertyDelete: CollectionAfterDeleteHook = ({ doc }) => 
   return doc
 }
 
-export const revalidateAreaGuide: CollectionAfterChangeHook = ({ doc }) => {
+export const revalidateAreaGuide: CollectionAfterChangeHook = ({ doc, previousDoc }) => {
   revalidate('/area-guide')
+  revalidate(`/area-guide/${doc.slug}`)
+  if (previousDoc?.slug && previousDoc.slug !== doc.slug) {
+    revalidate(`/area-guide/${previousDoc.slug}`)
+  }
   revalidate('/')
   return doc
 }
 
 export const revalidateAreaGuideDelete: CollectionAfterDeleteHook = ({ doc }) => {
   revalidate('/area-guide')
+  revalidate(`/area-guide/${doc.slug}`)
   revalidate('/')
   return doc
 }

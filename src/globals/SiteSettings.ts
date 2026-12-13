@@ -422,6 +422,67 @@ export const SiteSettings: GlobalConfig = {
           ],
         },
 
+        // ── Area guide pages ─────────────────────────────────────────────────
+        {
+          label: 'Area Guide Pages',
+          description:
+            'Wording that is the same on every area guide entry’s own page. The entries themselves are edited under Content → Area Guide.',
+          fields: [
+            {
+              name: 'areaGuidePage',
+              type: 'group',
+              label: 'Shared wording on area guide pages',
+              fields: [
+                {
+                  name: 'tipHeading',
+                  type: 'text',
+                  label: 'Heading above the insider tip',
+                  defaultValue: 'Insider tip',
+                },
+                {
+                  type: 'collapsible',
+                  label: '“Stay nearby” block (links to the house or houses)',
+                  fields: [
+                    {
+                      name: 'stayEyebrow',
+                      type: 'text',
+                      label: 'Small line',
+                      defaultValue: 'Stay nearby',
+                    },
+                    {
+                      name: 'stayHeading',
+                      type: 'text',
+                      label: 'Heading',
+                      defaultValue: 'Make Simon’s Town your base',
+                    },
+                    {
+                      name: 'stayText',
+                      type: 'textarea',
+                      label: 'Text',
+                      defaultValue:
+                        'Everything in this guide is on the doorstep of our family home on Thomas Street — set up for stays of two weeks or longer.',
+                    },
+                    {
+                      name: 'stayPrimaryLabel',
+                      type: 'text',
+                      label: 'First button',
+                      admin: {
+                        description: 'Leave blank for “View the House” / “View the Houses”.',
+                      },
+                    },
+                    {
+                      name: 'staySecondaryLabel',
+                      type: 'text',
+                      label: 'Second button',
+                      defaultValue: 'Make an Enquiry',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+
         // ── Enquiries ────────────────────────────────────────────────────────
         {
           label: 'Enquiries',

@@ -160,13 +160,14 @@ function buildGuestConfirmationHtml(data: GuestConfirmationProps): string {
 
 export async function sendGuestConfirmation(data: GuestConfirmationProps): Promise<void> {
   try {
-    await resend.emails.send({
+    const { error } = await resend.emails.send({
       // Sending addresses stay fixed: they must match the domain verified in Resend.
       from: "Simon's Town Rental <info@simonstownrental.com>",
       to: data.email,
       subject: data.subject || `Thank you for your enquiry — ${data.siteName || DEFAULT_SITE_NAME}`,
       html: buildGuestConfirmationHtml(data),
     })
+    if (error) console.error('[email] Guest confirmation was rejected:', error)
   } catch (err) {
     console.error('[email] Failed to send guest confirmation:', err)
   }
@@ -184,13 +185,17 @@ export async function sendEnquiryNotification(data: EnquiryNotificationProps): P
       return
     }
 
-    await resend.emails.send({
+    // The mail service reports most failures (unverified domain, bad key) in
+    // its response rather than by throwing, so check it explicitly — otherwise
+    // a notification that never left would go unnoticed.
+    const { error } = await resend.emails.send({
       from: "Simon's Town Rental <notifications@simonstownrental.com>",
       to: recipients,
       replyTo: `${data.name} <${data.email}>`,
       subject: `New enquiry from ${data.name}`,
       html: buildEnquiryHtml(data),
     })
+    if (error) console.error('[email] Enquiry notification was rejected:', error)
   } catch (err) {
     console.error('[email] Failed to send enquiry notification:', err)
   }

@@ -401,7 +401,7 @@ export interface PropertyImage {
   };
 }
 /**
- * Cards on the Area Guide page. Each card shows the photo, category, title, short description and insider tip.
+ * Cards on the Area Guide page. Write a Full Article and the entry also gets its own page, which Google can find.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "area-guide".
@@ -409,6 +409,9 @@ export interface PropertyImage {
 export interface AreaGuide {
   id: string;
   title: string;
+  /**
+   * The web address of the entry’s own page: /area-guide/your-slug. Lower-case words joined by hyphens.
+   */
   slug: string;
   status?: ('draft' | 'published') | null;
   category: 'dining' | 'activities' | 'nature' | 'beaches' | 'history' | 'shopping' | 'daytrips' | 'practical';
@@ -437,7 +440,7 @@ export interface AreaGuide {
    */
   featuredImage?: (string | null) | Media;
   /**
-   * Not shown on the website yet — area guide entries don’t have their own pages. Anything written here is kept for when they do.
+   * Optional. Once there is text here, the entry gets its own page at /area-guide/your-slug and its card links to it. Aim for 400+ words of first-hand detail: how to get there, when to go, what it costs, what to avoid.
    */
   content?: {
     root: {
@@ -459,13 +462,16 @@ export interface AreaGuide {
    */
   insiderTip?: string | null;
   /**
-   * Not shown on the website yet — kept for future detail pages.
+   * Website and phone are shown on the entry’s own page when filled in.
    */
   location?: {
-    latitude?: number | null;
-    longitude?: number | null;
     website?: string | null;
     phone?: string | null;
+    /**
+     * Optional. Helps Google place it on the map.
+     */
+    latitude?: number | null;
+    longitude?: number | null;
   };
   meta?: {
     title?: string | null;
@@ -479,7 +485,7 @@ export interface AreaGuide {
   createdAt: string;
 }
 /**
- * The History, Family, Area Guide and Contact pages. Each page’s top banner, main text and Google listing are edited here.
+ * History, Family, Area Guide and Contact — plus any page you add. A new entry is published at its own web address as soon as its status is Published.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
@@ -491,7 +497,7 @@ export interface Page {
    */
   title: string;
   /**
-   * Connects this entry to a page on the website (history, family, area-guide, contact). Please don’t change it.
+   * The web address: /your-slug. Lower-case words joined by hyphens. Please don’t change history, family, area-guide or contact — the website looks those four up by name.
    */
   slug: string;
   status?: ('draft' | 'published') | null;
@@ -523,7 +529,7 @@ export interface Page {
     [k: string]: unknown;
   } | null;
   /**
-   * The strip at the bottom of the History and Family pages. Leave the text empty to hide it.
+   * The strip at the bottom of the page. Leave the text empty to hide it.
    */
   callout?: {
     eyebrow?: string | null;
@@ -840,10 +846,10 @@ export interface AreaGuideSelect<T extends boolean = true> {
   location?:
     | T
     | {
-        latitude?: T;
-        longitude?: T;
         website?: T;
         phone?: T;
+        latitude?: T;
+        longitude?: T;
       };
   meta?:
     | T
@@ -1198,6 +1204,17 @@ export interface SiteSetting {
     listIntro?: string | null;
     listButtonLabel?: string | null;
   };
+  areaGuidePage?: {
+    tipHeading?: string | null;
+    stayEyebrow?: string | null;
+    stayHeading?: string | null;
+    stayText?: string | null;
+    /**
+     * Leave blank for “View the House” / “View the Houses”.
+     */
+    stayPrimaryLabel?: string | null;
+    staySecondaryLabel?: string | null;
+  };
   enquiries?: {
     successHeading?: string | null;
     successText?: string | null;
@@ -1368,6 +1385,16 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         listHeading?: T;
         listIntro?: T;
         listButtonLabel?: T;
+      };
+  areaGuidePage?:
+    | T
+    | {
+        tipHeading?: T;
+        stayEyebrow?: T;
+        stayHeading?: T;
+        stayText?: T;
+        stayPrimaryLabel?: T;
+        staySecondaryLabel?: T;
       };
   enquiries?:
     | T

@@ -3,7 +3,7 @@ import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { AreaGuideFilter } from '@/components/ui/AreaGuideFilter'
 import { Lines } from '@/components/ui/Text'
-import { getAreaGuide, getSystemPage } from '@/lib/payload'
+import { getAreaGuide, getSystemPage, hasRichText } from '@/lib/payload'
 import { systemPageMetadata } from '@/lib/metadata'
 
 // Banner wording and Google listing: Content → Pages → "Area Guide" (slug: area-guide)
@@ -44,7 +44,15 @@ export default async function AreaGuidePage() {
         {/* ═══════ FILTER + GRID ═══════ */}
         <section className="section-padding bg-white">
           <div className="container-site">
-            <AreaGuideFilter entries={entries} />
+            <AreaGuideFilter
+              // The article text is not needed for the cards — keep it out of
+              // the data sent to the browser, and pass only "has its own page".
+              entries={entries.map((entry) => ({
+                ...entry,
+                content: null,
+                hasArticle: hasRichText(entry.content),
+              }))}
+            />
           </div>
         </section>
       </main>

@@ -38,9 +38,9 @@ The site is edited by a non-technical owner. **No visitor-facing wording lives i
 |---|---|
 | Content → **Home Page** (global `homepage`) | Every home page section, top to bottom |
 | Content → **Properties** | One entry per house: hero, gallery, details, rates, location, plus its "Home page highlight" |
-| Content → **Pages** | The fixed pages — slugs `history`, `family`, `area-guide`, `contact`: banner, body text, closing strip, SEO |
-| Content → **Area Guide** | Area guide cards |
-| Site → **Site Settings** (global `site-settings`) | Contact details, header/footer, shared property-page wording, enquiry form + confirmation email, SEO defaults, announcement banner |
+| Content → **Pages** | The fixed pages — slugs `history`, `family`, `area-guide`, `contact` — plus any extra page, served at `/<slug>`: banner, body text, closing strip, SEO |
+| Content → **Area Guide** | Area guide cards; an entry with a Full Article also gets its own page at `/area-guide/<slug>` |
+| Site → **Site Settings** (global `site-settings`) | Contact details, header/footer, shared property-page and area-guide-page wording, enquiry form + confirmation email, SEO defaults, announcement banner |
 
 Rules of the pattern:
 
@@ -50,6 +50,12 @@ Rules of the pattern:
 - **Plain text helpers**: `<Lines>` (line breaks) and `<Paragraphs>` (blank line = new paragraph) in `src/components/ui/Text.tsx` render textarea fields.
 - **Still in code on purpose**: form field labels and validation messages, spec labels (Bedrooms/Bathrooms/Sleeps), property-page section headings, and the option lists for amenities / area guide categories (`src/lib/labels.ts` + the collection's select options).
 - **Don't use `cn()` to combine a `text-fluid-*` size with a text colour** — tailwind-merge treats the custom size as a colour and drops it. Use a template string.
+
+## Content for search
+
+- **Area guide articles** are the growth engine. An entry gets a page only when its Full Article has text (`hasRichText`), so near-empty pages are never published. Each article page ends with a "Stay nearby" block linking to the house(s).
+- **Landing pages** (e.g. long stays, remote working) are extra Pages entries — no code needed. Add them to the menu under Site Settings → Header & Footer if wanted.
+- The sitemap is rendered per request and lists properties, articles and extra pages, with real last-modified dates only.
 
 ## Multi-property
 
@@ -102,17 +108,19 @@ The visual identity is coastal, warm, and editorial — not generic holiday-rent
 1. Content → Properties → Create New. Save as Draft until photography and copy are ready.
 2. Review on staging (`SHOW_DRAFTS=true`), then set status to Published. No code change needed.
 
-### Adding a new fixed page
+### Adding a new page
+Content → Pages → Create New, give it a slug, set status to Published. It is served at `/<slug>` by `src/app/(frontend)/[slug]/page.tsx` using the shared story layout. No code change.
+
+### Adding a new fixed page (custom layout)
 1. Add its launch wording to `DEFAULT_PAGES` in `src/lib/default-pages.ts`
 2. Create the route in `src/app/(frontend)/<slug>/page.tsx`, reading content with `getSystemPage('<slug>')` and metadata with `systemPageMetadata('<slug>')`
 3. Wrap in `<Header />` and `<Footer />`
 4. Run `pnpm seed:content` so the entry appears under Content → Pages
 
-Note: there is no catch-all route — a Pages entry with any other slug is not rendered.
 
 ### Adding a new area guide category
 1. Add option to `category` select in `src/collections/AreaGuide.ts`
-2. Update filter UI on the area guide listing page
+2. Add its label in `src/lib/labels.ts` and its pill colour in `AreaGuideFilter.tsx` (the filter buttons build themselves)
 
 ### Working with images
 - Property images go through `PropertyImages` collection (auto-generates sizes: thumbnail 400w, card 800w, hero 1920w, og 1200x630)

@@ -13,7 +13,7 @@ export const AreaGuide: CollectionConfig = {
     defaultColumns: ['title', 'category', 'area', 'status'],
     group: 'Content',
     description:
-      'Cards on the Area Guide page. Each card shows the photo, category, title, short description and insider tip.',
+      'Cards on the Area Guide page. Write a Full Article and the entry also gets its own page, which Google can find.',
   },
   access: {
     read: () => true,
@@ -36,7 +36,11 @@ export const AreaGuide: CollectionConfig = {
       type: 'text',
       required: true,
       unique: true,
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        description:
+          'The web address of the entry’s own page: /area-guide/your-slug. Lower-case words joined by hyphens.',
+      },
     },
     {
       name: 'status',
@@ -98,7 +102,7 @@ export const AreaGuide: CollectionConfig = {
       label: 'Full Article',
       admin: {
         description:
-          'Not shown on the website yet — area guide entries don’t have their own pages. Anything written here is kept for when they do.',
+          'Optional. Once there is text here, the entry gets its own page at /area-guide/your-slug and its card links to it. Aim for 400+ words of first-hand detail: how to get there, when to go, what it costs, what to avoid.',
       },
     },
     {
@@ -112,12 +116,17 @@ export const AreaGuide: CollectionConfig = {
     {
       name: 'location',
       type: 'group',
-      admin: { description: 'Not shown on the website yet — kept for future detail pages.' },
+      label: 'Practical details',
+      admin: { description: 'Website and phone are shown on the entry’s own page when filled in.' },
       fields: [
-        { name: 'latitude', type: 'number', admin: { step: 0.000001 } },
-        { name: 'longitude', type: 'number', admin: { step: 0.000001 } },
-        { name: 'website', type: 'text' },
+        { name: 'website', type: 'text', admin: { placeholder: 'https://…' } },
         { name: 'phone', type: 'text' },
+        {
+          name: 'latitude',
+          type: 'number',
+          admin: { step: 0.000001, description: 'Optional. Helps Google place it on the map.' },
+        },
+        { name: 'longitude', type: 'number', admin: { step: 0.000001 } },
       ],
     },
   ],

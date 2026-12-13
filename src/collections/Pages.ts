@@ -13,7 +13,7 @@ export const Pages: CollectionConfig = {
     defaultColumns: ['title', 'slug', 'status'],
     group: 'Content',
     description:
-      'The History, Family, Area Guide and Contact pages. Each page’s top banner, main text and Google listing are edited here.',
+      'History, Family, Area Guide and Contact — plus any page you add. A new entry is published at its own web address as soon as its status is Published.',
   },
   access: {
     read: () => true,
@@ -40,7 +40,7 @@ export const Pages: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description:
-          'Connects this entry to a page on the website (history, family, area-guide, contact). Please don’t change it.',
+          'The web address: /your-slug. Lower-case words joined by hyphens. Please don’t change history, family, area-guide or contact — the website looks those four up by name.',
       },
     },
     {
@@ -89,7 +89,7 @@ export const Pages: CollectionConfig = {
       name: 'callout',
       type: 'group',
       label: 'Closing strip (link to another page)',
-      admin: { description: 'The strip at the bottom of the History and Family pages. Leave the text empty to hide it.' },
+      admin: { description: 'The strip at the bottom of the page. Leave the text empty to hide it.' },
       fields: [
         { name: 'eyebrow', type: 'text', label: 'Small line' },
         { name: 'text', type: 'text' },
