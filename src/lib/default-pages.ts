@@ -5,10 +5,10 @@ import type { Page } from '@/payload-types'
  * Contact).
  *
  * Used in two places, so there is a single source of truth:
- *   1. `pnpm seed:content` creates the Pages entries from it, which is what
- *      makes the pages editable in the admin.
+ *   1. `ensureEditableContent` (ensure-content.ts) creates the Pages entries
+ *      from it on start-up, which is what makes the pages editable in the admin.
  *   2. The page templates fall back to it when an entry does not exist yet,
- *      so the site renders the same before and after seeding.
+ *      so the site renders the same before and after the entries are created.
  */
 
 type Section = { heading: string; paragraphs: string[] }
@@ -246,8 +246,8 @@ export type SystemPageSlug = keyof typeof DEFAULT_PAGES
 
 /**
  * Launch wording for the Thomas Street House block on the home page, which
- * used to be written into the template. `pnpm seed:content` copies it into the
- * property's "Home page highlight" fields if they are empty.
+ * used to be written into the template. `ensureEditableContent` copies it into
+ * the property's "Home page highlight" fields on its first run, if they are empty.
  */
 export const THOMAS_STREET_HOUSE_HIGHLIGHT = {
   slug: 'thomas-street-house',

@@ -16,6 +16,7 @@ import { Pages } from './collections/Pages'
 import { Enquiries } from './collections/Enquiries'
 import { SiteSettings } from './globals/SiteSettings'
 import { Homepage } from './globals/Homepage'
+import { ensureEditableContent } from './lib/ensure-content'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -33,6 +34,9 @@ export default buildConfig({
   collections: [Properties, PropertyImages, AreaGuide, Pages, Media, Enquiries, Users],
   globals: [Homepage, SiteSettings],
   editor: lexicalEditor(),
+  // Creates the History, Family, Area Guide and Contact entries under Pages if
+  // they are missing, so they can be edited. Adds only; see the file for rules.
+  onInit: ensureEditableContent,
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),

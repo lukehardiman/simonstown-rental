@@ -46,7 +46,7 @@ Rules of the pattern:
 
 - **Defaults instead of migrations.** Global text fields carry a `defaultValue` with the launch wording. Payload returns the default for a never-saved field, so new fields need no data migration.
 - **Empty means hidden.** Templates render what the CMS returns; an emptied field removes that element. Don't add `?? 'fallback text'` in templates.
-- **Fixed pages fall back to `src/lib/default-pages.ts`** until their Pages entry exists. `pnpm seed:content` creates the entries (idempotent, add-only) — run it once per database.
+- **Fixed pages create their own Pages entries.** `ensureEditableContent` (`src/lib/ensure-content.ts`, run from `onInit`) adds any of the four that is missing whenever the CMS starts — every build and server start, on every database. It only adds, and never throws. Until an entry exists the template falls back to `src/lib/default-pages.ts`. There is no seed command to run.
 - **Plain text helpers**: `<Lines>` (line breaks) and `<Paragraphs>` (blank line = new paragraph) in `src/components/ui/Text.tsx` render textarea fields.
 - **Still in code on purpose**: form field labels and validation messages, spec labels (Bedrooms/Bathrooms/Sleeps), property-page section headings, and the option lists for amenities / area guide categories (`src/lib/labels.ts` + the collection's select options).
 - **Slugs are tidied on save** by `formatSlug` (`src/lib/slug.ts`) on every slug field — lower-case, hyphens only. `hasArticlePage()` in `src/lib/payload.ts` is the one test for "this area guide entry has its own page"; use it for links, the sitemap and the page itself.
@@ -92,7 +92,8 @@ The visual identity is coastal, warm, and editorial — not generic holiday-rent
 | `src/globals/Homepage.ts` | Home page content, one group per section |
 | `src/globals/SiteSettings.ts` | Site-wide content, organised in admin tabs |
 | `src/lib/navigation.ts` | Menu/footer links derived from settings + published properties |
-| `src/lib/default-pages.ts` | Launch wording for the fixed pages (fallback + seed source) |
+| `src/lib/default-pages.ts` | Launch wording for the fixed pages (fallback, and what new Pages entries start with) |
+| `src/lib/ensure-content.ts` | Creates missing fixed-page entries on start-up |
 | `src/components/sections/StoryPage.tsx` | Shared layout for the History and Family pages |
 | `src/collections/Properties.ts` | The primary content type — property with gallery, amenities, pricing |
 | `src/collections/AreaGuide.ts` | Peninsula attractions categorised by type and area |
@@ -116,7 +117,7 @@ Content → Pages → Create New, give it a slug, set status to Published. It is
 1. Add its launch wording to `DEFAULT_PAGES` in `src/lib/default-pages.ts`
 2. Create the route in `src/app/(frontend)/<slug>/page.tsx`, reading content with `getSystemPage('<slug>')` and metadata with `systemPageMetadata('<slug>')`
 3. Wrap in `<Header />` and `<Footer />`
-4. Run `pnpm seed:content` so the entry appears under Content → Pages
+4. Deploy — the entry appears under Content → Pages by itself on the next build
 
 
 ### Adding a new area guide category
