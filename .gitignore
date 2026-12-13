@@ -48,3 +48,10 @@ node_modules/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Build output, wherever it lands
+.next/
+
+# Database dumps contain user records and enquiries — never commit them
+/dump/
+*.bson

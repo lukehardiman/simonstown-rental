@@ -116,7 +116,7 @@ const HISTORY_SECTIONS: Section[] = [
     heading: 'Simon’s Town Today',
     paragraphs: [
       'Contemporary Simon’s Town is a heritage town with a living identity. The Victorian and Georgian streetscape along St George’s Street is one of the best-preserved in South Africa. The waterfront is a mix of working fishing boats, naval vessels, pleasure craft, and the ferry to Cape Town.',
-      'Boulders Beach — a ten-minute walk from the house — is home to one of the world’s only land-based African penguin colonies. False Bay is rich with marine life: great white sharks, southern right whales (June to November), Cape fur seals, and some of the finest shore angling in the country.',
+      'Boulders Beach — a fifteen-minute walk from the house — is home to one of the world’s only land-based African penguin colonies. False Bay is rich with marine life: great white sharks, southern right whales (June to November), Cape fur seals, and some of the finest shore angling in the country.',
       'The town’s restaurants, galleries, and museums reflect both its naval heritage and its natural setting. It is a place with a strong sense of its own story — which is, perhaps, why families like ours keep returning to it, generation after generation.',
     ],
   },
@@ -254,5 +254,5 @@ export const THOMAS_STREET_HOUSE_HIGHLIGHT = {
   heading: 'Space, comfort, and\nthat view',
   body:
     'A spacious, sun-filled family home with mountain and harbour views. Fully self-catering with everything you need for a week, a month, or a season on the peninsula.\n\n' +
-    'Three bedrooms, two bathrooms, a private garden with braai, and secure parking. Walking distance to the historic waterfront, restaurants, and the famous Boulders Beach penguin colony.',
+    'Two bedrooms, two bathrooms, a private garden with braai, and secure parking. Walking distance to the historic waterfront, restaurants, and the famous Boulders Beach penguin colony.',
 }
