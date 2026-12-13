@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { formatSlug } from '@/lib/slug'
 import { revalidateProperty, revalidatePropertyDelete } from '@/hooks/revalidate'
 import { isLoggedIn } from '@/lib/access'
 
@@ -37,10 +38,11 @@ export const Properties: CollectionConfig = {
       type: 'text',
       required: true,
       unique: true,
+      hooks: { beforeValidate: [formatSlug] },
       admin: {
         position: 'sidebar',
         description:
-          'The web address: /property/your-slug. Lower-case words joined by hyphens. Changing it later breaks existing links.',
+          'The web address: /property/your-slug. Lower-case words joined by hyphens — tidied automatically when you save. Changing it later breaks existing links.',
       },
     },
     {

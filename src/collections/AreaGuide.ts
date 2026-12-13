@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { formatSlug } from '@/lib/slug'
 import { revalidateAreaGuide, revalidateAreaGuideDelete } from '@/hooks/revalidate'
 import { isLoggedIn } from '@/lib/access'
 
@@ -36,10 +37,11 @@ export const AreaGuide: CollectionConfig = {
       type: 'text',
       required: true,
       unique: true,
+      hooks: { beforeValidate: [formatSlug] },
       admin: {
         position: 'sidebar',
         description:
-          'The web address of the entry’s own page: /area-guide/your-slug. Lower-case words joined by hyphens.',
+          'The web address of the entry’s own page: /area-guide/your-slug. Lower-case words joined by hyphens — tidied automatically when you save.',
       },
     },
     {

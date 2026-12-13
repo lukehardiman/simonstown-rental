@@ -3,7 +3,7 @@ import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { AreaGuideFilter } from '@/components/ui/AreaGuideFilter'
 import { Lines } from '@/components/ui/Text'
-import { getAreaGuide, getSystemPage, hasRichText } from '@/lib/payload'
+import { getAreaGuide, getSystemPage, hasArticlePage } from '@/lib/payload'
 import { systemPageMetadata } from '@/lib/metadata'
 
 // Banner wording and Google listing: Content → Pages → "Area Guide" (slug: area-guide)
@@ -50,7 +50,7 @@ export default async function AreaGuidePage() {
               entries={entries.map((entry) => ({
                 ...entry,
                 content: null,
-                hasArticle: hasRichText(entry.content),
+                hasArticle: hasArticlePage(entry),
               }))}
             />
           </div>

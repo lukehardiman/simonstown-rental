@@ -4,7 +4,7 @@ import {
   getHomepage,
   getPageBySlug,
   getProperties,
-  hasRichText,
+  hasArticlePage,
 } from '@/lib/payload'
 import { DEFAULT_PAGES } from '@/lib/default-pages'
 
@@ -87,7 +87,7 @@ export async function GET() {
 
   // Area guide entries have their own page only once they have an article
   const areaGuidePages: SitemapEntry[] = areaEntries
-    .filter((entry) => hasRichText(entry.content))
+    .filter(hasArticlePage)
     .map((entry) => ({
       url: `${BASE_URL}/area-guide/${entry.slug}`,
       lastModified: entry.updatedAt,
